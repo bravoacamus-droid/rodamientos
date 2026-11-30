@@ -486,6 +486,15 @@ describe("la orden de compra del cliente (14/10)", () => {
     const vacia = reducir(conCotizacion(), { tipo: "campo", campo: "ordenCompra", valor: "  " });
     expect(aPayload(vacia).orden_compra_cliente).toBeNull();
   });
+
+  it("es opcional para emitir la guía: se exige en la factura (Willy, 30/11)", () => {
+    const lista = conCotizacion(
+      { tipo: "peso", valor: 2 },
+      { tipo: "campo", campo: "transportistaPlaca", valor: "ABC-123" },
+      { tipo: "campo", campo: "ordenCompra", valor: "" },
+    );
+    expect(bloqueosEmision(lista)).toEqual([]);
+  });
 });
 
 describe("formatoPeso", () => {

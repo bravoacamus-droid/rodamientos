@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { faltaParaEmitir } from "./emitir";
 
 const base = {
-  orden_compra_cliente: "OC-40505",
   modalidad_traslado: "02" as const,
   a_pie: false,
   transportista_documento: null,
@@ -18,8 +17,9 @@ describe("lo que falta para emitir una guía (14/10)", () => {
     expect(faltaParaEmitir(base)).toEqual([]);
   });
 
-  it("sin orden de compra no se emite", () => {
-    expect(faltaParaEmitir({ ...base, orden_compra_cliente: "  " })).toEqual(["la orden de compra del cliente"]);
+  it("sin orden de compra del cliente SÍ se emite: se pide al facturar (Willy, 30/11)", () => {
+    const sinOrden = { ...base, orden_compra_cliente: null };
+    expect(faltaParaEmitir(sinOrden)).toEqual([]);
   });
 
   it("a pie no pide placa, pide el DNI de quien la lleva", () => {

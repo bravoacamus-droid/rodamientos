@@ -52,8 +52,50 @@ export function tipoSugerido(tipoDocumento: string | null): TipoComprobante {
 }
 
 export interface Bloqueo {
-  campo: "cliente" | "documento" | "lineas" | "tipo" | "montos" | "guia" | "cantidades";
+  campo: "cliente" | "documento" | "lineas" | "tipo" | "montos" | "guia" | "cantidades" | "ordenCompra";
   mensaje: string;
+}
+
+/**
+ * La orden de compra del cliente, obligatoria en la FACTURA (30/11).
+ *
+ * Willy, por llamada con Luis: *«en la guía la orden del cliente es
+ * opcional… pero cuando va a hacer la factura, sí o sí tiene que ingresar la
+ * orden del cliente, porque ahí sí se imprime»*. Antes la exigía la guía y la
+ * factura la heredaba; ahora que la guía puede ir sin ella, la pide aquí.
+ *
+ * Solo la factura: la boleta es para el técnico que compra suelto, que no
+ * tiene orden. La base lo repite en `emitir_comprobante` (206).
+ */
+export function bloqueoOrdenCompra(tipo: TipoComprobante, ordenCompra: string | null | undefined): Bloqueo[] {
+  if (tipo !== "factura" || ordenCompra?.trim()) return [];
+  return [
+    {
+      campo: "ordenCompra",
+      mensaje: "Falta la orden de compra del cliente: sale impresa en la factura y es obligatoria.",
+    },
+  ];
+}
+
+/**
+ * La orden de compra que se PROPONE al facturar: la de las guías que amparan
+ * esta factura (la más reciente que la lleve) y, si ninguna la tiene, la de
+ * la cotización.
+ *
+ * Solo las guías MARCADAS (30/11). Antes se miraban todas las de la
+ * cotización, también las ya facturadas; mientras la O/C fue obligatoria en
+ * la guía no se notaba, porque la última siempre traía la suya. Opcional, la
+ * guía nueva sin orden habría heredado la de una entrega anterior, y saldría
+ * impresa en la factura. Vacío se ve y se pide; una equivocada no.
+ */
+export function ordenCompraPropuesta(
+  cot: Pick<CotizacionFacturable, "guias" | "orden_compra_cliente">,
+  guiasMarcadas: readonly string[],
+): string {
+  const conOrden = cot.guias
+    .filter((g) => guiasMarcadas.includes(g.id) && g.orden_compra_cliente?.trim())
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.numero.localeCompare(a.numero));
+  return conOrden[0]?.orden_compra_cliente?.trim() ?? cot.orden_compra_cliente?.trim() ?? "";
 }
 
 /**

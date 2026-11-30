@@ -571,7 +571,8 @@ export function ConstructorGuia({
                     compra, yo emito mi guía»* — es el papel con el que sale. */}
                 <div className="flex flex-col gap-1 sm:col-span-2">
                   <label htmlFor="guia-oc" className="text-sm font-medium">
-                    Orden de compra del cliente
+                    Orden de compra del cliente{" "}
+                    <span className="font-normal text-[var(--fg-muted)]">(opcional)</span>
                   </label>
                   <OrdenCompra
                     id="guia-oc"
@@ -579,6 +580,12 @@ export function ConstructorGuia({
                     onCambio={(v) => despachar({ tipo: "campo", campo: "ordenCompra", valor: v })}
                     clienteId={estado.clienteId}
                   />
+                  {/* Willy, 30/11: opcional en la guía, obligatoria en la factura. */}
+                  <p className="text-sm text-[var(--fg-muted)]">
+                    {estado.ordenCompra.trim()
+                      ? "Pasará sola a la factura."
+                      : "La guía se puede emitir sin ella. En la factura sí es obligatoria."}
+                  </p>
                 </div>
 
                 <label className="flex flex-col gap-1">

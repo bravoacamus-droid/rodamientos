@@ -13,7 +13,7 @@ import { faltaParaEmitir } from "../dominio/emitir";
  * Desde el 14/10 emite LO QUE LA GUÍA YA DICE. Antes la ventana volvía a
  * pedir el transporte en cajas sueltas —las mismas que se quitaron del
  * formulario (§BS)— y exigía placa siempre, así que una guía «a pie» no se
- * podía emitir. Ahora el transporte y la O/C se ponen con «Editar», y aquí
+ * podía emitir. Ahora el transporte se pone con «Editar», y aquí
  * solo se comprueba que estén (`faltaParaEmitir`, la misma regla que enseña
  * la ventana) y se emite.
  */

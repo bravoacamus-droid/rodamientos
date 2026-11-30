@@ -253,7 +253,7 @@ export function AntesDeEmitir({
     cotizacion_id: cot.id,
     cotizacion_numero: cot.numero,
     pedido: null,
-    orden_compra_cliente: ordenCompra.trim() || cot.orden_compra_cliente,
+    orden_compra_cliente: ordenCompra.trim() || null,
     referencia_id: null,
     referencia_numero: null,
     motivo_nota_codigo: null,

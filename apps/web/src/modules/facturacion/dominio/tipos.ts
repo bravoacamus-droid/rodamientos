@@ -257,6 +257,7 @@ export interface CotizacionFacturable {
   cliente_tipo_documento: string | null;
   /** Para la vista previa: la factura la imprime bajo «Señores». */
   cliente_direccion: string | null;
+  /** La de la COTIZACIÓN. La de cada guía va en `guias` (ver `ordenCompraPropuesta`). */
   orden_compra_cliente: string | null;
   condicion_pago: string;
   dias_credito: number;
@@ -291,7 +292,7 @@ export interface CotizacionFacturable {
    * Las de borrador no entran: una guía sin emitir no tiene número, y lo que
    * la factura ampara es un número.
    */
-  guias: { id: string; numero: string; fecha: string }[];
+  guias: { id: string; numero: string; fecha: string; orden_compra_cliente: string | null }[];
   /**
    * Las que están en BORRADOR, solo para poder explicarse.
    *

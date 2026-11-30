@@ -101,10 +101,12 @@ export function EmitirGuia({ guia }: { guia: GuiaDetalle }) {
         </DialogHeader>
         <DialogBody>
           <ul className="flex flex-col divide-y divide-[var(--border-soft)]">
+            {/* Opcional desde el 30/11 (Willy): no es algo que falte, así
+                que sin ella no sale el aviso ámbar; se dice cuándo se pide. */}
             <Fila
-              ok={Boolean(guia.orden_compra_cliente?.trim())}
+              ok
               etiqueta="Orden de compra del cliente"
-              valor={guia.orden_compra_cliente?.trim() || "falta"}
+              valor={guia.orden_compra_cliente?.trim() || "sin orden (opcional; se pide al facturar)"}
             />
             <Fila
               ok={!falta.some((f) => /RUC|DNI|vehículo/.test(f))}

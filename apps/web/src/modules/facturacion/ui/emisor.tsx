@@ -36,17 +36,23 @@ import { cargarCotizacion } from "../acciones/cargar";
 import { guardarBorradorFactura, type DatosBorradorFactura } from "../acciones/borrador";
 import { emitirComprobante, type ResultadoEmision } from "../acciones/emitir";
 import {
+  bloqueoOrdenCompra,
   bloqueosEmision,
   cuotasDe,
   enMonedaDocumento,
+  ordenCompraPropuesta,
   totalesDe,
   vencimientoDe,
+  type Bloqueo,
 } from "../dominio/emision";
 import type { CotizacionFacturable, TipoComprobante } from "../dominio/tipos";
 import { sinEnvioConEnter } from "@/lib/formularios";
 import { useBorrador } from "@/componentes/borrador";
 import { distinto } from "@/lib/borrador";
 import { ajustarCantidad, pasoCantidad } from "@/lib/cantidad";
+
+/** Los bloqueos con su propio aviso: no son datos que SUNAT rechazaría. */
+const CON_AVISO_PROPIO: ReadonlySet<Bloqueo["campo"]> = new Set<Bloqueo["campo"]>(["guia", "cantidades", "ordenCompra"]);
 
 /** Lo que se teclea o se elige al emitir; lo que guarda el borrador. */
 interface DatosEmision {
@@ -153,7 +159,9 @@ export function EmisorComprobante({
     últimos, el 345 nada más»*. Por eso es texto libre y no se valida el
     formato: quien decide qué se imprime es el cliente que la manda.
 
-    Arranca con la de la cotización si la hubiera, que es lo que se hacía.
+    Arranca con la de las guías de esta factura o la de la cotización
+    (`ordenCompraPropuesta`). Obligatoria desde el 30/11: en la guía pasó a
+    ser opcional, y aquí es donde sale impresa.
   */
   const [ordenCompra, setOrdenCompra] = useState("");
   /*
@@ -367,7 +375,6 @@ export function EmisorComprobante({
       const diasPropuestos =
         r.datos.condicion_pago === "credito" && !(r.datos.dias_credito > 0) ? 30 : (r.datos.dias_credito ?? 0);
       setDias(diasPropuestos);
-      setOrdenCompra(r.datos.orden_compra_cliente ?? "");
       /*
         Todas las guías de la cotización, marcadas.
 
@@ -383,13 +390,17 @@ export function EmisorComprobante({
       const ids =
         cotizacionId === cotizacionInicial && guiaInicial && todas.includes(guiaInicial) ? [guiaInicial] : todas;
       setOpciones((o) => ({ ...o, guias: ids }));
+      // La O/C, de las guías que entran en ESTA factura o de la cotización
+      // (30/11). Si ninguna la tiene queda vacía, y se pide.
+      const ocPropuesta = ordenCompraPropuesta(r.datos, ids);
+      setOrdenCompra(ocPropuesta);
 
       base.current = {
         cotizacionId,
         tipo: "factura",
         condicion: r.datos.condicion_pago === "credito" ? "credito" : "contado",
         dias: diasPropuestos,
-        ordenCompra: r.datos.orden_compra_cliente ?? "",
+        ordenCompra: ocPropuesta,
         cantidades: r.datos.lineas.map((l) => l.cantidad),
         guias: ids,
       };
@@ -442,19 +453,31 @@ export function EmisorComprobante({
   const bloqueos = useMemo(
     () =>
       cot
-        ? bloqueosEmision(
-            // Con las líneas y el total de lo que se emite, no los de la
-            // cotización: si se bajan todas a cero hay que bloquear, y el
-            // umbral de la boleta se mira contra lo que se cobra.
-            { ...cot, lineas: aEmitir, total: totales.total },
-            tipo,
-            // Y contra las guías marcadas (157): la Server Action rechaza lo
-            // que no cuadre, así que se avisa aquí antes de pulsar.
-            opciones.guias,
-          )
+        ? [
+            ...bloqueosEmision(
+              // Con las líneas y el total de lo que se emite, no los de la
+              // cotización: si se bajan todas a cero hay que bloquear, y el
+              // umbral de la boleta se mira contra lo que se cobra.
+              { ...cot, lineas: aEmitir, total: totales.total },
+              tipo,
+              // Y contra las guías marcadas (157): la Server Action rechaza lo
+              // que no cuadre, así que se avisa aquí antes de pulsar.
+              opciones.guias,
+            ),
+            ...bloqueoOrdenCompra(tipo, ordenCompra),
+          ]
         : [],
-    [cot, aEmitir, totales.total, tipo, opciones.guias],
+    [cot, aEmitir, totales.total, tipo, opciones.guias, ordenCompra],
   );
+  const faltaOrden = bloqueos.some((b) => b.campo === "ordenCompra");
+  /** De dónde salió la O/C que se ve: no se dice «de la guía» si se tecleó. */
+  const ordenVieneDe = !cot || !ordenCompra.trim()
+    ? null
+    : cot.guias.some((g) => opciones.guias.includes(g.id) && g.orden_compra_cliente?.trim() === ordenCompra.trim())
+      ? "la guía"
+      : cot.orden_compra_cliente?.trim() === ordenCompra.trim()
+        ? "la cotización"
+        : null;
 
   // Solo facturas (14/10), en la serie predeterminada de su tipo (28/10).
   const serie = serieFactura;
@@ -698,15 +721,30 @@ export function EmisorComprobante({
             </div>
 
             <label className="flex min-w-0 flex-col gap-1">
-              <span className="text-sm font-medium">Orden de compra del cliente</span>
+              <span className="text-sm font-medium">
+                Orden de compra del cliente <span className="text-[var(--danger)]">*</span>
+              </span>
               <Input
+                id="fac-oc"
                 value={ordenCompra}
                 onChange={(e) => setOrdenCompra(e.target.value)}
-                placeholder={cot ? "La que vino en la guía" : "Elige primero la cotización"}
+                placeholder={cot ? "Escribe el número de la orden" : "Elige primero la cotización"}
                 disabled={!cot}
+                maxLength={60}
+                aria-required
+                aria-invalid={faltaOrden || undefined}
+                aria-describedby="fac-oc-ayuda"
               />
-              <span className="text-sm text-[var(--fg-muted)]">
-                {cot && ordenCompra.trim() ? "Viene de la guía; sale impresa en la factura." : "Sale impresa en la factura."}
+              {/* Obligatoria desde el 30/11 (Willy): la guía puede ir sin ella. */}
+              <span
+                id="fac-oc-ayuda"
+                className={faltaOrden ? "text-sm font-medium text-[var(--danger)]" : "text-sm text-[var(--fg-muted)]"}
+              >
+                {faltaOrden
+                  ? "Obligatoria: escríbela para poder emitir la factura."
+                  : ordenVieneDe
+                    ? `Viene de ${ordenVieneDe}; sale impresa en la factura.`
+                    : "Sale impresa en la factura."}
               </span>
             </label>
             </div>
@@ -1146,7 +1184,28 @@ export function EmisorComprobante({
               </div>
             ) : null}
 
-            {bloqueos.some((b) => b.campo !== "guia" && b.campo !== "cantidades") ? (
+            {/* La O/C tampoco es de SUNAT: la exige Willy (30/11). Con un
+                botón que lleva al campo, que está arriba y puede no verse. */}
+            {faltaOrden ? (
+              <div className="anim-entrada rounded-md border border-[var(--warn)] bg-[var(--surface-2)] p-3">
+                <p className="text-sm font-medium text-[var(--warn)]">
+                  Falta la orden de compra del cliente
+                </p>
+                <p className="mt-0.5 text-sm">
+                  La guía puede ir sin ella, pero en la factura sale impresa y es obligatoria.
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() => document.getElementById("fac-oc")?.focus()}
+                >
+                  Escribir la orden
+                </Button>
+              </div>
+            ) : null}
+
+            {bloqueos.some((b) => !CON_AVISO_PROPIO.has(b.campo)) ? (
               <div className="anim-entrada rounded-sm border border-[var(--danger)] bg-[var(--danger-bg)] p-2.5">
                 <p className="mb-1 text-sm font-medium text-[var(--danger)]">
                   SUNAT lo rechazaría:
@@ -1156,7 +1215,7 @@ export function EmisorComprobante({
                     no baja de 14 px (17/09). */}
                 <ul className="flex flex-col gap-1 text-sm">
                   {bloqueos
-                    .filter((b) => b.campo !== "guia" && b.campo !== "cantidades")
+                    .filter((b) => !CON_AVISO_PROPIO.has(b.campo))
                     .map((b) => (
                       <li key={b.mensaje}>· {b.mensaje}</li>
                     ))}
@@ -1209,6 +1268,8 @@ export function EmisorComprobante({
                   emitiendo,
                   motivo: bloqueos.some((b) => b.campo === "guia")
                     ? "Falta la guía: emítela primero y vuelve."
+                    : faltaOrden && bloqueos.length === 1
+                      ? "Falta la orden de compra del cliente: cierra la vista previa y escríbela."
                     : bloqueos.length > 0
                       ? "Hay algo que corregir antes de emitir."
                       : null,

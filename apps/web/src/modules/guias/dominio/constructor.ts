@@ -327,8 +327,7 @@ export interface Bloqueo {
     | "destino"
     | "peso"
     | "fecha"
-    | "transporte"
-    | "ordenCompra";
+    | "transporte";
   mensaje: string;
 }
 
@@ -390,13 +389,8 @@ export function bloqueosBorrador(estado: EstadoGuiaEnCurso): Bloqueo[] {
 export function bloqueosEmision(estado: EstadoGuiaEnCurso): Bloqueo[] {
   const lista = bloqueosBorrador(estado);
 
-  // La O/C del cliente (Willy, 13/10): sin ella no se emite (ver `faltaParaEmitir`).
-  if (!estado.ordenCompra.trim()) {
-    lista.push({
-      campo: "ordenCompra",
-      mensaje: "Falta la orden de compra del cliente: sin ella la guía no se emite.",
-    });
-  }
+  // La O/C del cliente NO bloquea la guía desde el 30/11 (Willy): se exige
+  // al facturar, que es donde sale impresa sí o sí (ver `faltaParaEmitir`).
 
   if (estado.modalidad === "01") {
     if (!estado.transportistaDocumento.trim()) {

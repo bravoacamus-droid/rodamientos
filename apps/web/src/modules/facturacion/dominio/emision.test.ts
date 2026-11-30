@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOC_SUNAT,
   aplicaDetraccion,
+  bloqueoOrdenCompra,
   bloqueosEmision,
   cuadreConGuias,
   cuotasDe,
@@ -10,6 +11,7 @@ import {
   docSunatDe,
   enMonedaDocumento,
   montoDetraccion,
+  ordenCompraPropuesta,
   tipoSugerido,
   totalesDe,
   unidadSunat,
@@ -37,7 +39,7 @@ const COT: CotizacionFacturable = {
   lineas_sin_despachar: 0,
   // Con guía, que es el caso normal: primero sale la mercadería y luego se
   // factura. Sin ella no se puede emitir (17/09).
-  guias: [{ id: "99999999-9999-9999-9999-999999999999", numero: "T001-00000012", fecha: "2026-08-26" }],
+  guias: [{ id: "99999999-9999-9999-9999-999999999999", numero: "T001-00000012", fecha: "2026-08-26", orden_compra_cliente: null }],
   guias_borrador: [],
   guias_facturadas: [],
   despacho: [
@@ -94,6 +96,44 @@ describe("tipoSugerido", () => {
     expect(tipoSugerido("DNI")).toBe("boleta");
     expect(tipoSugerido("CE")).toBe("boleta");
     expect(tipoSugerido(null)).toBe("boleta");
+  });
+});
+
+describe("la orden de compra del cliente en la factura (Willy, 30/11)", () => {
+  const guia = (id: string, fecha: string, oc: string | null) => ({
+    id,
+    numero: `T002-${id}`,
+    fecha,
+    orden_compra_cliente: oc,
+  });
+
+  it("la factura la exige, y unos espacios no valen", () => {
+    expect(bloqueoOrdenCompra("factura", null)[0]!.campo).toBe("ordenCompra");
+    expect(bloqueoOrdenCompra("factura", "   ")).toHaveLength(1);
+    expect(bloqueoOrdenCompra("factura", "345")).toEqual([]);
+  });
+
+  it("la boleta no", () => {
+    expect(bloqueoOrdenCompra("boleta", null)).toEqual([]);
+  });
+
+  it("propone la de la guía marcada, antes que la de la cotización", () => {
+    const cot = { guias: [guia("1", "2026-11-30", " OC-9 ")], orden_compra_cliente: "OC-COT" };
+    expect(ordenCompraPropuesta(cot, ["1"])).toBe("OC-9");
+  });
+
+  it("no trae la de una guía que no entra en esta factura", () => {
+    const cot = {
+      guias: [guia("1", "2026-11-30", null), guia("2", "2026-11-29", "OC-AJENA")],
+      orden_compra_cliente: null,
+    };
+    expect(ordenCompraPropuesta(cot, ["1"])).toBe("");
+  });
+
+  it("con varias marcadas, la más reciente que la lleve; sin ninguna, la de la cotización", () => {
+    const guias = [guia("1", "2026-11-28", "OC-A"), guia("2", "2026-11-29", "OC-B"), guia("3", "2026-11-30", null)];
+    expect(ordenCompraPropuesta({ guias, orden_compra_cliente: null }, ["1", "2", "3"])).toBe("OC-B");
+    expect(ordenCompraPropuesta({ guias, orden_compra_cliente: "OC-COT" }, ["3"])).toBe("OC-COT");
   });
 });
 
@@ -446,8 +486,8 @@ describe("cuadreConGuias (157)", () => {
   const L = "44444444-4444-4444-4444-444444444444";
   const dosGuias = {
     guias: [
-      { id: A, numero: "T001-00000003", fecha: "2026-10-27" },
-      { id: B, numero: "T001-00000004", fecha: "2026-10-27" },
+      { id: A, numero: "T001-00000003", fecha: "2026-10-27", orden_compra_cliente: null },
+      { id: B, numero: "T001-00000004", fecha: "2026-10-27", orden_compra_cliente: null },
     ],
     despacho: [
       { guia_id: A, linea_id: L, codigo: "6205", unidades: 1 },

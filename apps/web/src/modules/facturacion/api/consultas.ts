@@ -555,6 +555,7 @@ interface GuiaDeCotizacion {
   numero: string;
   fecha_emision: string;
   estado: string;
+  orden_compra_cliente?: string | null;
   comprobante_guias?: { comprobantes: { estado: string; tipo: string } | null }[] | null;
   guia_items?: { cotizacion_item_id: string | null; producto_id: string; cantidad: number }[] | null;
 }
@@ -717,12 +718,10 @@ export async function cotizacionParaFacturar(
         cliente_documento: c.clientes?.numero_documento ?? null,
         cliente_tipo_documento: c.clientes?.tipo_documento ?? null,
         cliente_direccion: c.clientes?.direccion ?? null,
-        /*
-          La de la GUÍA primero (14/10): la O/C llega cuando el cliente
-          confirma, y desde ese día se escribe en la guía —que va antes que
-          la factura—. Sin esto había que teclearla dos veces.
-        */
-        orden_compra_cliente: ocDeLasGuias(c.guias_remision) ?? (c.orden_compra_cliente as string | null) ?? null,
+        // La de la guía sigue yendo primero (14/10), pero la elige
+        // `ordenCompraPropuesta` entre las guías MARCADAS (30/11): aquí se
+        // miraban también las ya facturadas.
+        orden_compra_cliente: (c.orden_compra_cliente as string | null) ?? null,
         condicion_pago: c.clientes?.condicion_pago ?? "contado",
         dias_credito: Number(c.clientes?.dias_credito ?? 0),
         total: Number(c.total ?? 0),
@@ -739,7 +738,12 @@ export async function cotizacionParaFacturar(
           mercadería viajó con un documento que ya no existe.
         */
         guias: guiasLibres
-          .map((g) => ({ id: g.id, numero: g.numero, fecha: g.fecha_emision }))
+          .map((g) => ({
+            id: g.id,
+            numero: g.numero,
+            fecha: g.fecha_emision,
+            orden_compra_cliente: g.orden_compra_cliente ?? null,
+          }))
           .sort((a, b) => a.numero.localeCompare(b.numero)),
         // Las de BORRADOR, solo para poder decir «emite la que ya tienes» en
         // vez de «no hay ninguna» y mandar a hacer una segunda (17/09).
@@ -1127,18 +1131,7 @@ export async function indicadoresFacturacion(filtros: {
   }
 }
 
-/** La orden de compra de la guía más reciente que la lleve (no anulada). */
-function ocDeLasGuias(guias: unknown): string | null {
-  const lista = (Array.isArray(guias) ? guias : []) as Array<{
-    estado: string;
-    fecha_emision: string | null;
-    orden_compra_cliente: string | null;
-  }>;
-  const con = lista
-    .filter((g) => g.estado !== "anulada" && g.orden_compra_cliente?.trim())
-    .sort((a, b) => String(b.fecha_emision ?? "").localeCompare(String(a.fecha_emision ?? "")));
-  return con[0]?.orden_compra_cliente?.trim() ?? null;
-}
+
 
 /** Una factura en borrador, en la lista (176). */
 export interface BorradorFacturaLista {
