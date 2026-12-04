@@ -3,6 +3,7 @@
 // Cliente: la jerarquía es en cascada y el precio de venta se calcula solo
 // mientras se teclea el costo. Eso es estado local, no navegación.
 
+import { pasoCantidad } from "@/lib/cantidad";
 import { useActionState, useCallback, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Campo, Combobox, Input } from "@rodatech/ui";
@@ -694,7 +695,8 @@ export function FormularioProducto({
             <Input
               id="stock_minimo"
               type="number"
-              step="1"
+              // En la unidad del producto (04/12): 5.50 m sí, 5.5 rodamientos no.
+              step={pasoCantidad(f.unidad_codigo)}
               min={0}
               numerico
               className={ALTO}
@@ -712,7 +714,8 @@ export function FormularioProducto({
             <Input
               id="stock_maximo"
               type="number"
-              step="1"
+              // En la unidad del producto (04/12): 5.50 m sí, 5.5 rodamientos no.
+              step={pasoCantidad(f.unidad_codigo)}
               min={0}
               numerico
               className={ALTO}
