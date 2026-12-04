@@ -1,3 +1,4 @@
+import { conMedida, textoMedida, type Medida } from "@/lib/medida";
 import { IGV, importeConDescuento, redondear2 } from "@rodatech/config";
 
 import type { CotizacionFacturable, TipoComprobante } from "./tipos";
@@ -529,4 +530,17 @@ export function despachadoPorLinea(
     total.set(linea, redondear2((total.get(linea) ?? 0) + unidades));
   }
   return total;
+}
+
+/**
+ * La descripción que se factura, con «— 3 piezas de 4.50 m» si la línea se
+ * vende por piezas (208, 04/12), calculado sobre la cantidad que SE FACTURA:
+ * una factura de lo despachado en parte dice las piezas que lleva. Si esa
+ * cantidad no son piezas enteras, va sin desglose. La usan la vista previa y
+ * la Server Action, para que el papel diga lo mismo que el XML.
+ */
+export function conSusPiezas<
+  L extends { descripcion: string; cantidad: number; unidad: string; medida?: Medida | null },
+>(l: L): L {
+  return { ...l, descripcion: conMedida(l.descripcion, textoMedida(l.cantidad, l.medida ?? null, l.unidad)) };
 }

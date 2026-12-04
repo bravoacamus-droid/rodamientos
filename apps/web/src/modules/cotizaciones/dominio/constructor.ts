@@ -3,6 +3,7 @@ import { lineasBajoPiso, revisarPiso, type RevisionPiso } from "./piso";
 import { numerosDeItem } from "./numeracion";
 import { calcularTotales, redondear2, redondear4, type TotalesCotizacion } from "./totales";
 import { ajustarCantidad } from "@/lib/cantidad";
+import { cantidadDePiezas, esUnidadLargo, type Medida } from "@/lib/medida";
 
 /**
  * El estado del constructor de cotizaciones, como reducer PURO.
@@ -129,6 +130,12 @@ export interface LineaConstructor {
    * guardado antes de la 169 se siga pudiendo recuperar.
    */
   alternativaDe?: string | null;
+  /**
+   * El largo de cada pieza, si se vende por piezas (208, 04/12): «3 piezas de
+   * 4.50 m». La cantidad sigue en metros —es lo que mueve el stock—; las
+   * piezas salen de dividir (`lib/medida.ts`). Null/ausente: por metros.
+   */
+  medida?: Medida | null;
 }
 
 export interface EstadoConstructor {
@@ -191,6 +198,12 @@ export type Accion =
   | { tipo: "agregar"; producto: ProductoParaCotizar; cantidad?: number }
   | { tipo: "quitar"; key: string }
   | { tipo: "cantidad"; key: string; valor: number }
+  /**
+   * «Por piezas» (208, 04/12): N piezas de tanto largo. La cantidad pasa a
+   * ser N × largo en la unidad de la línea. Con `medida: null` se vuelve a
+   * vender por metros y la cantidad se queda como estaba.
+   */
+  | { tipo: "medida"; key: string; medida: Medida | null; piezas?: number }
   | { tipo: "precio"; key: string; valor: number }
   | { tipo: "descuento"; key: string; valor: number }
   /**
@@ -551,6 +564,19 @@ function reducirCrudo(estado: EstadoConstructor, accion: Accion): EstadoConstruc
         return { ...l, cantidad, confirmada };
       });
 
+    case "medida":
+      return mapear(estado, accion.key, (l) => {
+        if (!accion.medida || !esUnidadLargo(l.unidad)) return { ...l, medida: null };
+        const total = accion.piezas ? cantidadDePiezas(accion.piezas, accion.medida, l.unidad) : 0;
+        if (total <= 0) return { ...l, medida: accion.medida };
+        // La cantidad cambia por el mismo camino que al teclearla: lo
+        // confirmado de un pedido aprobado la sigue igual.
+        const conCantidad = reducirCrudo(estado, { tipo: "cantidad", key: l.key, valor: total }).lineas.find(
+          (x) => x.key === l.key,
+        )!;
+        return { ...conCantidad, medida: accion.medida };
+      });
+
     // El precio y el descuento NO se recortan al piso mientras se teclea:
     // se deja escribir y se avisa. Impedir la tecla obliga al vendedor a
     // adivinar dónde está el límite; verlo en rojo se lo enseña. Guardar sí
@@ -637,6 +663,8 @@ function reducirCrudo(estado: EstadoConstructor, accion: Accion): EstadoConstruc
         */
         unidad: accion.datos.unidad ?? l.unidad,
         cantidad: accion.datos.unidad ? ajustarCantidad(l.cantidad, accion.datos.unidad) || 1 : l.cantidad,
+        // Un producto que deja de medirse por largo ya no va por piezas (208).
+        medida: esUnidadLargo(accion.datos.unidad ?? l.unidad) ? (l.medida ?? null) : null,
         codigo: accion.datos.codigo,
         marca: accion.datos.marca,
         descripcion: accion.datos.descripcion,
@@ -1113,6 +1141,10 @@ export function aPayload(estado: EstadoConstructor) {
       proveedores: proveedoresAPayload(l.proveedores),
       comprar_igual: l.comprarIgual ?? false,
       nota: l.nota.trim() || null,
+      // 208: el largo de cada pieza. Solo si la línea se mide por largo: la
+      // base rechaza una medida en una línea por unidades.
+      medida_largo: l.medida && esUnidadLargo(l.unidad) ? l.medida.largo : null,
+      medida_unidad: l.medida && esUnidadLargo(l.unidad) ? l.medida.unidad : null,
       // Solo al editar un pedido aprobado; la base no deja pasar de lo cotizado.
       cantidad_aprobada: l.confirmada,
       // 169: el `orden` del principal, si esta línea es su alternativa.

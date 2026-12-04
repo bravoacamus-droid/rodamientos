@@ -1,3 +1,4 @@
+import { conMedida, textoMedida, type Medida } from "@/lib/medida";
 import { IGV } from "@rodatech/config";
 // Por la ruta propia y no por la raíz del paquete: el papel se pinta también
 // en el navegador (en soles, 13/10), y la raíz arrastra la firma del XML.
@@ -46,6 +47,11 @@ export interface EmisorImpreso {
 }
 
 export interface LineaCruda {
+  /**
+   * El largo de cada pieza (208): con él, la descripción del papel lleva
+   * «— 3 piezas de 4.50 m», calculado sobre la cantidad que se imprime.
+   */
+  medida?: Medida | null;
   codigo: string;
   marca: string | null;
   descripcion: string;
@@ -222,7 +228,10 @@ export function armarCotizacionImpresa(d: DatosImpresion): CotizacionImpresa {
     // blanco en un papel se lee como un olvido.
     marca: l.marca?.trim() || "—",
     // C3: fuera el código (y la marca) de la descripción.
-    descripcion: limpiarDescripcion(l.descripcion, l.codigo, l.marca),
+    descripcion: conMedida(
+      limpiarDescripcion(l.descripcion, l.codigo, l.marca),
+      textoMedida(l.cantidad, l.medida ?? null, l.unidad),
+    ),
     cantidad: l.cantidad,
     unidad: unidadLegible(l.unidad),
     valorUnitario: l.valorUnitario,

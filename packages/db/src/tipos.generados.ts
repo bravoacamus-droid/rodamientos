@@ -2380,6 +2380,8 @@ export type Database = {
           id: string
           importe: number | null
           marca: string | null
+          medida_largo: number | null
+          medida_unidad: string | null
           nota: string | null
           orden: number
           precio_minimo_ref: number
@@ -2404,6 +2406,8 @@ export type Database = {
           id?: string
           importe?: number | null
           marca?: string | null
+          medida_largo?: number | null
+          medida_unidad?: string | null
           nota?: string | null
           orden?: number
           precio_minimo_ref?: number
@@ -2428,6 +2432,8 @@ export type Database = {
           id?: string
           importe?: number | null
           marca?: string | null
+          medida_largo?: number | null
+          medida_unidad?: string | null
           nota?: string | null
           orden?: number
           precio_minimo_ref?: number

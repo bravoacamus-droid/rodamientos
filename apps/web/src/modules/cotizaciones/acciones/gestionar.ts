@@ -8,6 +8,7 @@ import type { Json } from "@rodatech/db/tipos";
 
 import { consultarTipoCambio } from "@/lib/tipo-cambio";
 import { ajustarCantidad } from "@/lib/cantidad";
+import { esUnidadLargo } from "@/lib/medida";
 import { unidadLegible } from "../dominio/unidades";
 
 import {
@@ -394,7 +395,8 @@ export async function clonar(id: string, opcionesCrudas?: unknown): Promise<Resu
          observaciones, mostrar_descuento,
          cotizacion_items(id, producto_id, orden, codigo, marca, descripcion,
                           cantidad, unidad_codigo, valor_unitario,
-                          descuento_pct, costo_unitario, alternativa_de)`,
+                          descuento_pct, costo_unitario, alternativa_de,
+                          medida_largo, medida_unidad)`,
       )
       .eq("id", id)
       .maybeSingle();
@@ -514,6 +516,10 @@ export async function clonar(id: string, opcionesCrudas?: unknown): Promise<Resu
             alternativa_de_orden: i.alternativa_de
               ? (posicion.get(i.alternativa_de as string) ?? null)
               : null,
+            // 208: las piezas se copian si la unidad sigue siendo la misma.
+            // Con otra, «3 piezas de 4.50 m» ya no significaría lo mismo.
+            medida_largo: unidad === antes && esUnidadLargo(unidad) ? (i.medida_largo ?? null) : null,
+            medida_unidad: unidad === antes && esUnidadLargo(unidad) ? (i.medida_unidad ?? null) : null,
           };
         }),
     };

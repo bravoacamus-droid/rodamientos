@@ -41,6 +41,7 @@ import { emitirComprobante, type ResultadoEmision } from "../acciones/emitir";
 import {
   bloqueoOrdenCompra,
   bloqueosEmision,
+  conSusPiezas,
   cuotasDe,
   enMonedaDocumento,
   ordenCompraPropuesta,
@@ -425,7 +426,8 @@ export function EmisorComprobante({
   const aEmitir = useMemo(
     () =>
       (cot?.lineas ?? [])
-        .map((l, i) => ({ ...l, cantidad: cantidades[i] ?? l.cantidad }))
+        // 208: la descripción con «— 3 piezas de 4.50 m», igual que la Server Action.
+        .map((l, i) => conSusPiezas({ ...l, cantidad: cantidades[i] ?? l.cantidad }))
         .filter((l) => l.cantidad > 0),
     [cot, cantidades],
   );

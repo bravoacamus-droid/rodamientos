@@ -9,6 +9,7 @@ import type { Database } from "@rodatech/db/tipos";
 type ClienteBase = SupabaseClient<Database>;
 
 import { fallo } from "@/lib/errores";
+import { medidaDeFila } from "@/lib/medida";
 import { ESTADOS_RETENCION } from "@/modules/cobranzas/dominio/tipos";
 
 import { despachadoPorLinea, totalesDe, type FilaDespacho } from "../dominio/emision";
@@ -589,7 +590,7 @@ export async function cotizacionParaFacturar(
          cotizacion_items(
            id, producto_id, orden, codigo, descripcion, unidad_codigo,
            cantidad, cantidad_aprobada, cantidad_atendida,
-           valor_unitario, descuento_pct, importe
+           valor_unitario, descuento_pct, importe, medida_largo, medida_unidad
          ),
          guias_remision(id, numero, fecha_emision, estado, orden_compra_cliente,
            comprobante_guias(comprobantes(estado, tipo)),
@@ -624,6 +625,8 @@ export async function cotizacionParaFacturar(
         valor_unitario: number;
         descuento_pct: number;
         importe: number | null;
+        medida_largo: number | null;
+        medida_unidad: string | null;
       }> | null;
     };
 
@@ -778,6 +781,7 @@ export async function cotizacionParaFacturar(
               codigo: i.codigo ?? "—",
               descripcion: i.descripcion ?? "—",
               unidad: i.unidad_codigo ?? "NIU",
+              medida: medidaDeFila(i.medida_largo, i.medida_unidad),
               cantidad,
               cantidad_cotizada: Number(i.cantidad ?? 0),
               cantidad_atendida: Number(i.cantidad_atendida ?? 0),

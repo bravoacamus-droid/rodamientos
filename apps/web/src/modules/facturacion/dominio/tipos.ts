@@ -8,6 +8,7 @@
  */
 
 import type { EstadoRetencion } from "@/modules/cobranzas/dominio/tipos";
+import type { Medida } from "@/lib/medida";
 
 /** Los cuatro tipos fiscales que maneja el sistema. */
 export type TipoComprobante = "factura" | "boleta" | "nota_credito" | "nota_debito";
@@ -333,6 +334,8 @@ export interface CotizacionFacturable {
     codigo: string;
     descripcion: string;
     unidad: string;
+    /** El largo de cada pieza, si se vende por piezas (208). */
+    medida?: Medida | null;
     /**
      * Lo PENDIENTE de facturar: lo que el cliente confirmó menos lo que ya
      * se le emitió, y nunca más de lo que salió en las guías emitidas sin

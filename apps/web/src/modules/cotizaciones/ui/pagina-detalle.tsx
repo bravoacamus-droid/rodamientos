@@ -51,6 +51,7 @@ import { avisoSinPermiso } from "@/lib/permisos-comun";
 import { YaFacturado } from "./detalle/ya-facturado";
 import { VistaPreviaDocumento } from "./detalle/vista-previa";
 import { unidadLegible } from "../dominio/unidades";
+import { medidaDeFila, textoMedida } from "@/lib/medida";
 import { Volver } from "@/componentes/volver";
 import { estadoUtilidad } from "../dominio/utilidad-minima";
 import { BarraAcciones, CabeceraFicha, DatoResumen, PasosFlujo, TituloBloque } from "./ficha/piezas";
@@ -157,6 +158,7 @@ export default async function PaginaDetalleCotizacion({
       marca: l.marca,
       descripcion: l.descripcion,
       nota: l.nota,
+      medida: medidaDeFila(l.medida_largo, l.medida_unidad),
       cantidad: cantidadEnPapel(l),
       unidad: l.unidad_codigo,
       valorUnitario: l.valor_unitario,
@@ -860,6 +862,7 @@ export default async function PaginaDetalleCotizacion({
                     </td>
                     <td className="px-3 py-2.5">
                       {l.descripcion}
+                      <DesgloseMedida linea={l} />
                       {l.nota ? <span className="mt-0.5 block text-sm italic text-[var(--fg-muted)]">Nota: {l.nota}</span> : null}
                     </td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-right tabular">
@@ -952,6 +955,7 @@ export default async function PaginaDetalleCotizacion({
                   ) : null}
                   {l.descripcion}
                 </p>
+                <DesgloseMedida linea={l} />
                 {l.nota ? <p className="text-sm italic text-[var(--fg-muted)]">Nota: {l.nota}</p> : null}
 
                 {/* La cuenta, dicha entera: «4 NIU × $ 25.40». En la tabla son
@@ -1178,6 +1182,23 @@ function fechaCorta(iso: string): string {
  * La cantidad de una línea de pedido: lo que se lleva y, si no es todo, lo
  * cotizado al lado. «No lo quiso» en rojo cuando es cero.
  */
+/**
+ * «3 piezas de 4.50 m» debajo de la descripción (208), sobre lo cotizado. En
+ * la ficha va aparte; en el papel va pegado a la descripción.
+ */
+function DesgloseMedida({
+  linea,
+}: {
+  linea: { cantidad: number; unidad_codigo: string; medida_largo: number | null; medida_unidad: string | null };
+}) {
+  const texto = textoMedida(
+    Number(linea.cantidad),
+    medidaDeFila(linea.medida_largo, linea.medida_unidad),
+    linea.unidad_codigo,
+  );
+  return texto ? <span className="mt-0.5 block text-sm font-medium">{texto}</span> : null;
+}
+
 function CantidadConfirmada({ cotizada, lleva, unidad }: { cotizada: number; lleva: number; unidad: string }) {
   if (lleva === cotizada) {
     return (

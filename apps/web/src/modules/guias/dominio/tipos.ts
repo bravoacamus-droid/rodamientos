@@ -1,3 +1,4 @@
+import type { Medida } from "@/lib/medida";
 /**
  * Tipos del módulo de guías de remisión.
  *
@@ -184,6 +185,8 @@ export interface CotizacionDespachable {
     codigo: string;
     descripcion: string;
     unidad: string;
+    /** El largo de cada pieza, si se vende por piezas (208). */
+    medida?: Medida | null;
     cantidad: number;
     /** Cuánto se despachó ya en guías anteriores. */
     despachado: number;

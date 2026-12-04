@@ -2,6 +2,7 @@ import { redondear2 } from "@rodatech/config";
 import { ajustarCantidad } from "@/lib/cantidad";
 
 import type { CotizacionDespachable, GuiaDetalle, ModalidadTraslado } from "./tipos";
+import { conMedida, textoMedida, type Medida } from "@/lib/medida";
 
 /**
  * El estado de la guía en preparación, como reducer PURO.
@@ -38,6 +39,11 @@ export interface LineaDespacho {
   codigo: string;
   descripcion: string;
   unidad: string;
+  /**
+   * El largo de cada pieza (208). Con él, la descripción de la guía lleva
+   * «— 2 piezas de 4.50 m», calculado sobre lo que sale en ESTA guía.
+   */
+  medida?: Medida | null;
   /** Lo que pide la cotización. */
   pedido: number;
   /** Lo que ya salió en guías anteriores. */
@@ -285,6 +291,7 @@ export function reducir(
           codigo: l.codigo,
           descripcion: l.descripcion,
           unidad: l.unidad,
+          medida: l.medida ?? null,
           pedido: l.cantidad,
           despachado: l.despachado,
           cantidad: l.falta,
@@ -541,7 +548,9 @@ export function aPayload(estado: EstadoGuiaEnCurso) {
         producto_id: l.productoId,
         cotizacion_item_id: l.cotizacionItemId,
         codigo: l.codigo,
-        descripcion: l.descripcion,
+        // 208: «— 2 piezas de 4.50 m» si se vende por piezas, sobre lo que
+        // sale en esta guía. Es lo que lee el almacén y lo que va a SUNAT.
+        descripcion: conMedida(l.descripcion, textoMedida(l.cantidad, l.medida ?? null, l.unidad)),
         cantidad: l.cantidad,
         unidad_codigo: l.unidad,
         peso_kg: redondear3(l.pesoUnitario * l.cantidad),
@@ -556,6 +565,8 @@ export interface LineaParaEditar {
   codigo: string;
   descripcion: string;
   unidad: string;
+  /** 208. */
+  medida?: Medida | null;
   confirmado: number;
   /** Lo que llevan las OTRAS guías no anuladas. */
   otras: number;
@@ -607,6 +618,7 @@ export function estadoParaEditar(g: GuiaDetalle, lineas: LineaParaEditar[]): Est
       codigo: l.codigo,
       descripcion: l.descripcion,
       unidad: l.unidad,
+      medida: l.medida ?? null,
       pedido: l.confirmado,
       despachado: l.otras,
       cantidad: l.enEsta,

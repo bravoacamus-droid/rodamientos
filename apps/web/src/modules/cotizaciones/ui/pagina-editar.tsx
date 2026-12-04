@@ -20,6 +20,7 @@ import { estadoInicial, type EstadoConstructor } from "../dominio/constructor";
 import { entregaDelDocumento } from "../dominio/disponibilidad";
 import { Constructor } from "./constructor";
 import { ajustarCantidad } from "@/lib/cantidad";
+import { esUnidadLargo, medidaDeFila } from "@/lib/medida";
 import { unidadLegible } from "../dominio/unidades";
 
 /** La misma lista que `permisos_rol` tiene para `cotizaciones`. */
@@ -195,6 +196,9 @@ export default async function PaginaEditarCotizacion({
       proveedores: proveedoresGuardados(l.cotizacion_item_proveedores),
       comprarIgual: l.comprar_igual,
       nota: l.nota ?? "",
+      // 208: si se vende por piezas. Solo si el producto sigue midiéndose por
+      // largo (si cambió de unidad en la ficha, la medida ya no vale).
+      medida: esUnidadLargo(unidadDeHoy(l)) ? medidaDeFila(l.medida_largo, l.medida_unidad) : null,
       // 114: en un pedido aprobado, lo que el cliente confirmó de cada línea.
       confirmada: cabecera.estado === "aprobada" ? Number(l.cantidad_aprobada ?? l.cantidad) : null,
       // 169: el id de la base se traduce a la key de esta edición.

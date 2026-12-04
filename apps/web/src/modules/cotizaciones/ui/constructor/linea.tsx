@@ -36,6 +36,7 @@ import {
   PackageCheck,
   PackagePlus,
   RotateCcw,
+  Ruler,
   Scale,
   StickyNote,
 } from "lucide-react";
@@ -81,6 +82,19 @@ import {
 import { importeLinea } from "../../dominio/totales";
 import { unidadLegible } from "../../dominio/unidades";
 import { admiteDecimales, pasoCantidad } from "@/lib/cantidad";
+import {
+  UNIDADES_LARGO,
+  cantidadDePiezas,
+  esUnidadLargo,
+  nombreDeLargo,
+  piezasDe,
+  precioDePieza,
+  sePuedeContarEnPiezas,
+  textoLargo,
+  textoPiezas,
+  valorUnitarioDePieza,
+  type UnidadLargo,
+} from "@/lib/medida";
 
 /**
  * Una línea de la cotización.
@@ -983,6 +997,7 @@ export function FilaLinea({
         {registrar}
         <p className="mt-1 text-sm">{linea.descripcion}</p>
         <NotaLinea linea={linea} despachar={despachar} />
+        <MedidaLinea linea={linea} despachar={despachar} />
         <div className="mt-1">
           <OtrosPedidos demanda={demanda} actual={cotizacionActual} codigo={linea.codigo} />
         </div>
@@ -1176,6 +1191,7 @@ export function FilaLinea({
         <td className="text-sm">
           {linea.descripcion}
           <NotaLinea linea={linea} despachar={despachar} />
+          <MedidaLinea linea={linea} despachar={despachar} />
         </td>
 
         {/*
@@ -1704,6 +1720,194 @@ function NotaLinea({ linea, despachar }: { linea: LineaConstructor; despachar: (
               }}
             >
               Guardar nota
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
+
+/**
+ * «Por piezas» (208, 04/12): lo que se vende por largo, contado en piezas.
+ *
+ * Luis, por Willy: *«3 fierros de 4.5… pueda poner la cantidad y los metros o
+ * cm, lo que sea»*. Solo sale en productos que se miden por largo (metro,
+ * cm, mm). La cantidad sigue en metros —es lo que baja del almacén—; aquí se
+ * pone cuántas piezas y de cuánto, y en el papel sale «3 piezas de 4.50 m».
+ *
+ * El precio se puede poner por pieza: el sistema lo pasa a metros, que es en
+ * lo que se cobra y lo que va a SUNAT.
+ */
+function MedidaLinea({ linea, despachar }: { linea: LineaConstructor; despachar: (a: Accion) => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const [piezas, setPiezas] = useState("1");
+  const [largo, setLargo] = useState("");
+  const [unidad, setUnidad] = useState<UnidadLargo>("MTR");
+  /** Lo tecleado en «Precio por pieza», o null si no se tocó (sigue al metro). */
+  const [precioPieza, setPrecioPieza] = useState<string | null>(null);
+
+  if (!sePuedeContarEnPiezas(linea.unidad)) return null;
+  const medida = linea.medida ?? null;
+  const piezasHoy = piezasDe(linea.cantidad, medida, linea.unidad);
+  const abrev = UNIDADES_LARGO[linea.unidad as UnidadLargo]?.abreviatura ?? unidadLegible(linea.unidad);
+
+  const abrir = () => {
+    setPiezas(String(piezasHoy ?? 1));
+    // Sin medida, una pieza del largo que ya se pidió: «1 de 3.40 m».
+    setLargo(String(medida?.largo ?? linea.cantidad));
+    setUnidad(medida?.unidad ?? (esUnidadLargo(linea.unidad) ? linea.unidad : "MTR"));
+    setPrecioPieza(null);
+    setAbierto(true);
+  };
+
+  const nPiezas = Math.floor(Number(piezas));
+  const nLargo = Number(largo);
+  const borrador = nLargo > 0 ? { largo: nLargo, unidad } : null;
+  const total = borrador && nPiezas >= 1 ? cantidadDePiezas(nPiezas, borrador, linea.unidad) : 0;
+  const precioPiezaCalculado = borrador ? precioDePieza(linea.valorUnitario, borrador, linea.unidad) : null;
+  const precioPiezaVisto = precioPieza ?? (precioPiezaCalculado === null ? "" : String(precioPiezaCalculado));
+  const valorDelMetro = borrador && precioPieza !== null && precioPieza !== ""
+    ? valorUnitarioDePieza(Number(precioPieza), borrador, linea.unidad)
+    : linea.valorUnitario;
+  const valido = borrador !== null && nPiezas >= 1 && total > 0;
+
+  const guardar = () => {
+    if (!borrador || !valido) return;
+    despachar({ tipo: "medida", key: linea.key, medida: borrador, piezas: nPiezas });
+    if (precioPieza !== null && valorDelMetro !== null && valorDelMetro !== linea.valorUnitario) {
+      despachar({ tipo: "precio", key: linea.key, valor: valorDelMetro });
+    }
+    setAbierto(false);
+  };
+
+  return (
+    <>
+      {medida ? (
+        <p className="mt-1 text-sm">
+          {piezasHoy !== null ? (
+            <>
+              <strong>{textoPiezas(piezasHoy, medida)}</strong>
+              <span className="text-[var(--fg-muted)]">
+                {" "}= {linea.cantidad} {abrev}
+                {precioDePieza(linea.valorUnitario, medida, linea.unidad) !== null
+                  ? ` · ${dolar(precioDePieza(linea.valorUnitario, medida, linea.unidad)!)} cada pieza`
+                  : ""}
+              </span>
+            </>
+          ) : (
+            // Se tecleó una cantidad que no son piezas enteras: se dice, y el
+            // papel sale solo en metros hasta que se corrija.
+            <span className="font-medium text-[var(--warn)]">
+              {linea.cantidad} {abrev} no son piezas enteras de {textoLargo(medida)}
+            </span>
+          )}{" "}
+          <Button type="button" variant="link" onClick={abrir} className="text-sm">
+            Cambiar
+          </Button>
+        </p>
+      ) : (
+        <Button type="button" variant="outline" size="sm" onClick={abrir} className="mt-1 ml-1 h-auto gap-1 py-1">
+          <Ruler className="size-4" aria-hidden="true" />
+          Por piezas
+        </Button>
+      )}
+      <Dialog open={abierto} onOpenChange={setAbierto}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{linea.codigo} por piezas</DialogTitle>
+            <DialogDescription>
+              Cuántas piezas y de qué largo. Del almacén bajan los {nombreDeLargo(linea.unidad, true)} del total, y en
+              el papel sale «3 piezas de 4.50 m».
+            </DialogDescription>
+          </DialogHeader>
+          <DialogBody className="flex flex-col gap-4">
+            <div className="grid gap-3 sm:grid-cols-[8rem_1fr]">
+              <label className="flex flex-col gap-1">
+                <span className="text-sm font-medium">Piezas</span>
+                <Input
+                  type="number"
+                  min={1}
+                  step={1}
+                  inputMode="numeric"
+                  value={piezas}
+                  autoFocus
+                  onChange={(e) => setPiezas(e.target.value)}
+                  className="text-right tabular"
+                />
+              </label>
+              <div className="flex flex-col gap-1">
+                <span className="text-sm font-medium" id={`largo-${linea.key}`}>
+                  Largo de cada pieza
+                </span>
+                <div className="flex gap-2">
+                  <Input
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    inputMode="decimal"
+                    value={largo}
+                    onChange={(e) => setLargo(e.target.value)}
+                    className="min-w-0 flex-1 text-right tabular"
+                    aria-labelledby={`largo-${linea.key}`}
+                  />
+                  <SelectNativo
+                    value={unidad}
+                    onChange={(e) => setUnidad(e.target.value as UnidadLargo)}
+                    className="w-24"
+                    aria-label="Unidad del largo"
+                  >
+                    <option value="MTR">metros</option>
+                    <option value="CMT">cm</option>
+                    <option value="MMT">mm</option>
+                  </SelectNativo>
+                </div>
+              </div>
+            </div>
+
+            <p className="rounded-md bg-[var(--surface-2)] p-3 text-base">
+              {valido && borrador ? (
+                <>
+                  <strong>{textoPiezas(nPiezas, borrador)}</strong> = <strong className="tabular">{total} {abrev}</strong>
+                  <span className="block text-sm text-[var(--fg-muted)]">Es lo que baja del almacén.</span>
+                </>
+              ) : (
+                <span className="text-[var(--fg-muted)]">Pon las piezas y el largo de cada una.</span>
+              )}
+            </p>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-medium">Valor por pieza (sin IGV)</span>
+              <Input
+                type="number"
+                min={0}
+                step="0.01"
+                inputMode="decimal"
+                value={precioPiezaVisto}
+                onChange={(e) => setPrecioPieza(e.target.value)}
+                disabled={!borrador}
+                className="text-right tabular"
+              />
+              <span className="text-sm text-[var(--fg-muted)]">
+                {valorDelMetro !== null ? `Se cobra ${dolar(valorDelMetro)} el ${nombreDeLargo(linea.unidad)}.` : "Revisa el valor."}
+              </span>
+            </label>
+          </DialogBody>
+          <DialogFooter>
+            {medida ? (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  despachar({ tipo: "medida", key: linea.key, medida: null });
+                  setAbierto(false);
+                }}
+              >
+                Vender por {nombreDeLargo(linea.unidad, true)}
+              </Button>
+            ) : null}
+            <Button type="button" onClick={guardar} disabled={!valido}>
+              Guardar
             </Button>
           </DialogFooter>
         </DialogContent>

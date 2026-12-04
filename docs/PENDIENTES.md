@@ -9762,3 +9762,17 @@ Luis, 19/11: *«en el módulo de recepciones también faltan buenos filtros, nec
 - «Descargar en Excel» (`/recepciones/excel`: hoja Recepciones + hoja «Detalle por producto» con costo e importe) y «Descargar PDF» (`/recepciones/pdf`), con los filtros puestos.
 
 **Sin ver en pantalla** (sin sesión en el navegador). tsc, lint y tests en verde; la vista y sus filtros probados por SQL.
+
+## §DL · 04/12 — Lo que se vende por largo, contado en piezas (208, 209)
+
+Luis, por Willy: *«algunos productos tienen que ser dinámicos con la unidad de medida… lo venden 3.40 metros o cm, o son 3 fierros de 4.5… tiene que descontar los metros… pueda poner la cantidad y los metros o cm, lo que sea»*. Y al proponerle las dos formas: *«los dos»*.
+
+- **La cantidad sigue en la unidad del producto** (metros): mueve el stock, se compra y va a SUNAT como siempre. Lo nuevo es el **largo de cada pieza** en `cotizacion_items.medida_largo` + `medida_unidad` (m, cm o mm; 208, con `cotiz_item_medida_ok`).
+- **Las piezas no se guardan**: salen de cantidad ÷ largo (`lib/medida.ts`). Así una guía parcial de 9 m dice «2 piezas de 4.50 m» sola, y una cantidad que no son piezas enteras no dice nada (en el editor sale el aviso).
+- **Editor:** en los productos en metros, botón «Por piezas» debajo de la nota: piezas, largo (m / cm / mm) y valor por pieza (pasa a valor por metro, 4 decimales). Con medida, la línea dice «3 piezas de 4.50 m = 13.5 m · $ 27.90 cada pieza» y «Cambiar».
+- **Papel, PDF, /ver, guía y factura:** la descripción lleva «— 3 piezas de 4.50 m», calculado sobre la cantidad de ESE documento (`conMedida`, `conSusPiezas`). En guía y factura queda escrito en la línea: un documento emitido dice lo que decía.
+- **209:** `corregir_lineas_guia` reinsertaba la descripción de la cotización e ignoraba la del payload; ahora usa la que llega (como `generar_guia_desde_cotizacion`), tope 500.
+- Parches sobre las funciones VIVAS (`crear_cotizacion`, `actualizar_cotizacion`, `cotizacion_por_token`, `corregir_lineas_guia`), respaldo previo en el scratchpad. Centinela de la 208: ejecuta `actualizar_cotizacion` sobre CT02-001369 dentro de un bloque que se deshace. La 209 no tenía guía en borrador con qué probarse (crear una gasta T002): comprobado el parche y que la función corre.
+- **Sin tocar:** compras (la orden y la recepción ya aceptan metros con decimales; el desglose en piezas ahí no está), kardex e inventario.
+
+**Sin ver en pantalla** (sin sesión). tsc, lint, 1914 tests y build en verde.

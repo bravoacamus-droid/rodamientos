@@ -69,6 +69,9 @@ export interface CotizacionPublica {
     descripcion: string;
     /** 112. */
     nota?: string | null;
+    /** El largo de cada pieza (208). */
+    medida_largo?: number | null;
+    medida_unidad?: string | null;
     cantidad: number;
     unidad_codigo: string;
     valor_unitario: number;

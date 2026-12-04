@@ -11,6 +11,7 @@ import { cotizacionParaFacturar, serieFacturaPredeterminada } from "../api/consu
 import {
   bloqueoOrdenCompra,
   bloqueosEmision,
+  conSusPiezas,
   cuadreConGuias,
   cuotasDe,
   totalesDe,
@@ -307,7 +308,8 @@ export async function emitirComprobante(
         pedido === undefined || !Number.isFinite(pedido)
           ? l.cantidad
           : Math.min(Math.max(pedido, 0), l.cantidad);
-      return { ...l, cantidad };
+      // 208: con su desglose en piezas, si lo lleva, sobre lo que se factura.
+      return conSusPiezas({ ...l, cantidad });
     })
     .filter((l) => l.cantidad > 0);
 

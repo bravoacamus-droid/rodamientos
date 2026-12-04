@@ -6,6 +6,7 @@ import type { Database } from "@rodatech/db/tipos";
 import { cursorDe, filtroCursor } from "@/lib/orden-reciente";
 
 import { fallo } from "@/lib/errores";
+import { medidaDeFila, type Medida } from "@/lib/medida";
 
 import type {
   CotizacionDespachable,
@@ -585,7 +586,7 @@ export async function cotizacionParaDespachar(
            clientes(razon_social, numero_documento, direccion, ubigeo_codigo),
            cotizacion_items(
              id, producto_id, orden, codigo, descripcion, unidad_codigo,
-             cantidad, cantidad_aprobada,
+             cantidad, cantidad_aprobada, medida_largo, medida_unidad,
              productos(peso_kg, stock(cantidad))
            )`,
         )
@@ -623,6 +624,8 @@ export async function cotizacionParaDespachar(
         unidad_codigo: string | null;
         cantidad: number;
         cantidad_aprobada: number | null;
+        medida_largo: number | null;
+        medida_unidad: string | null;
         productos: {
           peso_kg: number | null;
           // PostgREST devuelve la relación 1-1 como fila o como lista segun
@@ -653,6 +656,7 @@ export async function cotizacionParaDespachar(
             codigo: i.codigo ?? "—",
             descripcion: i.descripcion ?? "—",
             unidad: i.unidad_codigo ?? "NIU",
+            medida: medidaDeFila(i.medida_largo, i.medida_unidad),
             cantidad: confirmado(i),
             despachado: despachado.get(String(i.id)) ?? 0,
             peso_kg: Number(i.productos?.peso_kg ?? 0),
@@ -771,6 +775,8 @@ export interface LineaCorregible {
   codigo: string;
   descripcion: string;
   unidad: string;
+  /** 208. */
+  medida: Medida | null;
   /** Lo que confirmó el cliente. */
   confirmado: number;
   /** Lo que llevan las OTRAS guías no anuladas. */
@@ -796,7 +802,7 @@ export async function lineasParaCorregir(
     const [items, otras, todas] = await Promise.all([
       supabase
         .from("cotizacion_items")
-        .select("id, orden, producto_id, codigo, descripcion, unidad_codigo, cantidad, cantidad_aprobada, productos(peso_kg, stock(cantidad))")
+        .select("id, orden, producto_id, codigo, descripcion, unidad_codigo, cantidad, cantidad_aprobada, medida_largo, medida_unidad, productos(peso_kg, stock(cantidad))")
         .eq("cotizacion_id", cotizacionId)
         .order("orden"),
       supabase.rpc("despacho_por_item", { p_cotizacion: cotizacionId, p_excluir_guia: guiaId }),
@@ -819,6 +825,8 @@ export async function lineasParaCorregir(
       unidad_codigo: string | null;
       cantidad: number;
       cantidad_aprobada: number | null;
+      medida_largo: number | null;
+      medida_unidad: string | null;
       productos: {
         peso_kg: number | null;
         stock: { cantidad: number }[] | { cantidad: number } | null;
@@ -833,6 +841,7 @@ export async function lineasParaCorregir(
         codigo: i.codigo ?? "—",
         descripcion: i.descripcion ?? "—",
         unidad: i.unidad_codigo ?? "NIU",
+        medida: medidaDeFila(i.medida_largo, i.medida_unidad),
         confirmado: Number(i.cantidad_aprobada ?? i.cantidad),
         otras: o,
         enEsta: dos((deTodas.get(id) ?? 0) - o),

@@ -37,6 +37,7 @@ import { TransportePropio } from "./transporte-propio";
 import { sinEnvioConEnter } from "@/lib/formularios";
 import { useBorrador } from "@/componentes/borrador";
 import { PanelModulo } from "@/componentes/panel-modulo";
+import { textoMedida, type Medida } from "@/lib/medida";
 
 /**
  * Preparación de una guía de remisión.
@@ -410,6 +411,7 @@ export function ConstructorGuia({
                     <li key={l.key} className="rounded-md border border-[var(--border)] p-3">
                       <p className="whitespace-nowrap font-mono text-sm font-semibold">{l.codigo}</p>
                       <p className="text-sm">{l.descripcion}</p>
+                      <DesglosePiezas cantidad={l.cantidad} medida={l.medida} unidad={l.unidad} />
                       <dl className="mt-2 grid grid-cols-3 gap-2 text-sm">
                         <div>
                           <dt className="text-[var(--fg-muted)]">Pedido</dt>
@@ -484,6 +486,7 @@ export function ConstructorGuia({
                           <span className="block truncate" title={l.descripcion}>
                             {l.descripcion}
                           </span>
+                          <DesglosePiezas cantidad={l.cantidad} medida={l.medida} unidad={l.unidad} />
                         </td>
                         <td className="py-2 pr-3 text-right tabular">{l.pedido}</td>
                         <td className="py-2 pr-3 text-right tabular text-[var(--fg-muted)]">
@@ -1087,4 +1090,10 @@ function Fila({
       <dd className={`tabular ${fuerte ? "text-base font-semibold" : ""}`}>{valor}</dd>
     </div>
   );
+}
+
+/** «2 piezas de 4.50 m» (208): lo que sale impreso en la guía, sobre lo que se despacha. */
+function DesglosePiezas({ cantidad, medida, unidad }: { cantidad: number; medida?: Medida | null; unidad: string }) {
+  const texto = textoMedida(cantidad, medida ?? null, unidad);
+  return texto ? <span className="block text-sm font-medium">{texto}</span> : null;
 }

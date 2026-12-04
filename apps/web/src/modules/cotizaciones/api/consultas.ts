@@ -450,6 +450,9 @@ export async function cotizacionPorId(id: string): Promise<
       importe: number;
       /** La nota de la línea (112). */
       nota: string | null;
+      /** El largo de cada pieza, si se vende por piezas (208). */
+      medida_largo: number | null;
+      medida_unidad: string | null;
       /** El `id` de la línea de la que esta es alternativa, o null (169). */
       alternativa_de: string | null;
       /** «Comprar igual» aunque el almacén alcance (186). */
@@ -531,6 +534,7 @@ export async function cotizacionPorId(id: string): Promise<
                             descuento_pct, costo_unitario, precio_minimo_ref,
                             importe, disponibilidad, dias_entrega,
                             cantidad_aprobada, cantidad_atendida, nota, alternativa_de, comprar_igual,
+                            medida_largo, medida_unidad,
                             cotizacion_item_proveedores(proveedor_id, orden, cantidad,
                               costo_unitario, moneda, incluye_igv, tipo_cambio,
                               costo_usd, fecha, proveedores(razon_social)),

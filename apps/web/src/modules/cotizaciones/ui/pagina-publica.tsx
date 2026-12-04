@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cotizacionPorToken, membretePorToken } from "../api/publica";
 import { DISPONIBILIDADES, type Disponibilidad } from "../dominio/disponibilidad";
 import { armarCotizacionImpresa, enSoles, formaDePago } from "../dominio/impresion";
+import { medidaDeFila } from "@/lib/medida";
 import { Documento } from "./detalle/documento";
 import { BotonesDelCliente } from "./publica/botones";
 
@@ -96,6 +97,7 @@ export default async function PaginaCotizacionPublica({
       marca: l.marca,
       descripcion: l.descripcion,
       nota: l.nota ?? null,
+      medida: medidaDeFila(l.medida_largo, l.medida_unidad),
       cantidad: Number(l.cantidad),
       unidad: l.unidad_codigo,
       valorUnitario: Number(l.valor_unitario),

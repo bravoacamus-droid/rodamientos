@@ -5,6 +5,7 @@ import {
   aplicaDetraccion,
   bloqueoOrdenCompra,
   bloqueosEmision,
+  conSusPiezas,
   cuadreConGuias,
   cuotasDe,
   despachadoPorLinea,
@@ -578,5 +579,19 @@ describe("guía ya facturada y un resto sin despachar (157)", () => {
     expect(r.map((b) => b.mensaje)).toContain(
       "Ya se facturó todo lo que el cliente confirmó de esta cotización.",
     );
+  });
+});
+
+describe("por piezas (208): la factura dice las piezas que factura", () => {
+  const l = { descripcion: "CADENA NORMA ASA", unidad: "MTR", medida: { largo: 4.5, unidad: "MTR" as const } };
+
+  it("con su desglose, sobre la cantidad facturada", () => {
+    expect(conSusPiezas({ ...l, cantidad: 13.5 }).descripcion).toBe("CADENA NORMA ASA — 3 piezas de 4.50 m");
+    expect(conSusPiezas({ ...l, cantidad: 4.5 }).descripcion).toBe("CADENA NORMA ASA — 1 pieza de 4.50 m");
+  });
+
+  it("sin piezas enteras o sin medida, la descripción tal cual", () => {
+    expect(conSusPiezas({ ...l, cantidad: 10 }).descripcion).toBe("CADENA NORMA ASA");
+    expect(conSusPiezas({ descripcion: "RODAMIENTO", unidad: "NIU", cantidad: 3 }).descripcion).toBe("RODAMIENTO");
   });
 });

@@ -506,3 +506,34 @@ describe("formatoPeso", () => {
     expect(formatoPeso(3.1)).toBe("3.10");
   });
 });
+
+describe("por piezas (208): la guía dice las piezas que salen en ELLA", () => {
+  const CADENA: CotizacionDespachable = {
+    ...COT,
+    lineas: [
+      {
+        cotizacion_item_id: "cccc3333-3333-3333-3333-333333333333",
+        producto_id: "p3",
+        codigo: "CA-ASA60-1",
+        descripcion: "CADENA NORMA ASA, SIMPLE",
+        unidad: "MTR",
+        medida: { largo: 4.5, unidad: "MTR" },
+        cantidad: 13.5,
+        despachado: 0,
+        peso_kg: 0,
+        stock: 20,
+      },
+    ],
+  };
+
+  it("entera: 3 piezas de 4.50 m", () => {
+    const e = construir({ tipo: "cargarCotizacion", cotizacion: CADENA });
+    expect(aPayload(e).items[0]!.descripcion).toBe("CADENA NORMA ASA, SIMPLE — 3 piezas de 4.50 m");
+  });
+
+  it("parcial: 9 m son 2 piezas", () => {
+    const e0 = construir({ tipo: "cargarCotizacion", cotizacion: CADENA });
+    const e = reducir(e0, { tipo: "cantidad", key: e0.lineas[0]!.key, valor: 9 });
+    expect(aPayload(e).items[0]!.descripcion).toBe("CADENA NORMA ASA, SIMPLE — 2 piezas de 4.50 m");
+  });
+});
