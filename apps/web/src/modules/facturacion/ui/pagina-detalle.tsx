@@ -41,6 +41,9 @@ import { RegistrarCr } from "./registrar-cr";
 import { cuotasNetas } from "../dominio/retencion";
 import { ETIQUETA_SUNAT, ETIQUETA_TIPO } from "../dominio/tipos";
 import { EmisorNota } from "./emisor-nota";
+import { AnularComprobante } from "./anular-comprobante";
+import { plazoDeBaja } from "../dominio/plazo-baja";
+import { BotonBaja } from "@/modules/sunat/ui/botones";
 import { EnviarASunat } from "./enviar-sunat";
 import { abreviaturaUnidad } from "@rodatech/config";
 import { Volver } from "@/componentes/volver";
@@ -106,6 +109,8 @@ export default async function PaginaDetalleComprobante({
   // Cobranzas; la constancia de retención la sube cualquiera de los dos (143).
   const puedeEnviar = perfil.tiene("facturacion", "editar");
   const puedeCobrar = perfil.tiene("cobranzas", "crear");
+  // Anular: los mismos que `anular_comprobante()` (143).
+  const puedeAnular = perfil.tiene("facturacion", "eliminar");
   const puedeCr = puedeEnviar || puedeCobrar;
 
   /*
@@ -127,6 +132,8 @@ export default async function PaginaDetalleComprobante({
   const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(
     new Date(),
   );
+  // El plazo de la baja solo corre si SUNAT ya la aceptó; sin aceptar se anula sin más.
+  const plazoBaja = !anulado && c.estado_sunat === "aceptado" ? plazoDeBaja(c.fecha_emision, hoy) : null;
 
   // Si los enlaces no cargan, la ficha cae al texto de siempre: es un dato de
   // más, no uno sin el que no se pueda trabajar.
@@ -264,6 +271,18 @@ export default async function PaginaDetalleComprobante({
                 hoy={hoy}
                 yaAcreditado={acreditado}
                 series={series}
+              />
+            ) : null}
+            {/* Anular (07/12): con el plazo de la baja a la vista. */}
+            {puedeAnular && !anulado ? (
+              <AnularComprobante
+                id={c.id}
+                numero={c.numero}
+                fechaEmision={c.fecha_emision}
+                plazo={plazoBaja}
+                aceptada={c.estado_sunat === "aceptado"}
+                cobrado={c.pagado}
+                guias={(enl?.guias ?? []).map((g) => g.numero)}
               />
             ) : null}
           </>
@@ -505,6 +524,13 @@ export default async function PaginaDetalleComprobante({
                 <p className="text-[var(--fg-muted)]">
                   Este comprobante está anulado: no se envía a SUNAT ni se cobra.
                 </p>
+                {/* Anulada aquí y viva en SUNAT hasta que se comunique la baja (07/12). */}
+                {c.estado_sunat === "baja_solicitada" && puedeAnular ? (
+                  <div className="mt-3 flex flex-col gap-2">
+                    <p className="text-base font-medium">Falta comunicar la baja a SUNAT.</p>
+                    <BotonBaja fecha={c.fecha_emision} />
+                  </div>
+                ) : null}
               </AvisoFicha>
             ) : c.estado_sunat === "aceptado" ? (
               <div className="rounded-xl border border-l-4 border-[var(--ok)] bg-[var(--ok-bg)] p-4 text-base">
@@ -515,6 +541,12 @@ export default async function PaginaDetalleComprobante({
                 {c.sunat_enviado_en ? (
                   <p className="mt-1 text-sm text-[var(--fg-muted)]">
                     {new Date(c.sunat_enviado_en).toLocaleString("es-PE", { timeZone: "America/Lima" })}
+                  </p>
+                ) : null}
+                {/* Hasta cuándo se puede anular (07/12). */}
+                {plazoBaja && !esNota ? (
+                  <p className={`mt-2 text-base font-medium ${plazoBaja.tono === "ok" ? "" : plazoBaja.tono === "aviso" ? "text-[var(--warn)]" : "text-[var(--danger)]"}`}>
+                    {plazoBaja.texto}
                   </p>
                 ) : null}
                 {c.sunat_hash_cdr ? (

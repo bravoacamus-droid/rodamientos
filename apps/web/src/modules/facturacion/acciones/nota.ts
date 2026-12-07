@@ -15,6 +15,7 @@ import {
   totalDeLineas,
   valorSinIgv,
 } from "../dominio/nota";
+import { plazoDeBaja } from "../dominio/plazo-baja";
 
 /**
  * Emite una nota de crédito o de débito sobre un comprobante.
@@ -268,6 +269,14 @@ export async function anularComprobante(
       ok: false,
       error: `${doc.numero} ya tiene ${doc.pagado.toFixed(2)} cobrados. Emite una nota de crédito en vez de anularlo: anularlo dejaría un pago aplicado a un documento inexistente.`,
     };
+  }
+
+  // Vencido el plazo de la baja, SUNAT ya no la acepta: se corrige con nota de
+  // crédito (07/12). La pantalla lo dice; aquí se hace cumplir.
+  if (doc.estado_sunat === "aceptado") {
+    const hoy = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(new Date());
+    const plazo = plazoDeBaja(doc.fecha_emision, hoy);
+    if (plazo.vencido) return { ok: false, error: `${doc.numero}: ${plazo.texto}` };
   }
 
   try {

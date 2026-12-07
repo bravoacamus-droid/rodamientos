@@ -9791,3 +9791,15 @@ Luis, 07/12, con la CT02-001372 (MINERA SAN LUIS II, de Mary): *«en el item 3 p
 - **210:** `guardar_proveedores_de_lineas` (parche a la función VIVA). Centinela que la EJECUTA sobre la 1372 y se deshace.
 - `resumirConAlmacen` (dominio, con tests): editor, ventana de análisis (se reabre en «parcial» y enseña la fórmula con «4 del almacén × 157») y ficha («4 del almacén + 2 de 2 proveedores»).
 - **Visto en pantalla** el 07/12 (sin guardar). La CT02-001372 sigue guardada con 180.78 hasta que alguien abra el análisis del ítem 3, pulse «Usar este costo y precio» y guarde.
+
+
+## §DN · 07/12 — Anular una factura, con el plazo de la baja a la vista
+
+Luis, 07/12: *«no tenemos la opción de anular facturas… dinámicamente tiene que salirme los plazos… solo hay emitir pero no anular»*. El caso: F002-00000600 (COMPAÑÍA MINERA SIERRA CENTRAL, 30/11, guía T002-00000596 sin O/C): el cliente pasó otra orden de compra.
+
+Otro caso de «la pieza existe, el camino no»: `anularComprobante` (004) y la comunicación de baja (125) estaban escritas y ninguna pantalla llamaba a la primera.
+
+- **Botón «Anular»** en la ficha (permiso Facturación · eliminar), con ventana: motivo, plazo y qué pasa con la guía. Al anular, la guía queda libre para facturarla otra vez (`guia_esta_facturada` no cuenta las anuladas). Si SUNAT ya la aceptó, ahí mismo sale **Comunicar la baja**; y en el bloque SUNAT de la ficha anulada, mientras siga «baja solicitada».
+- **Plazo** (`plazoDeBaja`, con tests): 7 días calendario desde el día siguiente de emitida (SUNAT: desde el CDR; desde el 01/01/2027, desde la generación; aquí son el mismo día). Sale en el bloque SUNAT de la ficha y en la ventana; vencido, el botón dice «solo con nota de crédito». La Server Action también lo exige.
+- **Sin tocar:** la nota de crédito NO libera la guía (la factura no queda «anulado»): pasado el plazo, refacturar la misma guía con otra O/C sigue sin camino. Y el plazo no sale todavía en la lista.
+- **Visto en pantalla** abriendo la ventana sobre la F002-00000600 (sin anular). **La comunicación de baja nunca se ha mandado a SUNAT de verdad** (`sunat_bajas` vacía): la primera será esta.
