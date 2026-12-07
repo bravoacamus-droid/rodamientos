@@ -34,7 +34,7 @@ export async function importaciones(
       .from("compras")
       .select(
         `id, numero, proveedor_id, fecha, fecha_estimada, documento_proveedor,
-         courier, tracking, subtotal, gastos_importacion, total, estado,
+         courier, tracking, via_importacion, subtotal, gastos_importacion, total, estado,
          proveedores!inner(razon_social),
          compra_items(cantidad, cantidad_recibida)`,
       )
@@ -78,6 +78,7 @@ export async function importaciones(
             documento_proveedor: (c.documento_proveedor as string | null) ?? null,
             courier: (c.courier as string | null) ?? null,
             tracking: (c.tracking as string | null) ?? null,
+            maritima: c.via_importacion === "maritima",
             subtotal: Number(c.subtotal ?? 0),
             gastos: Number(c.gastos_importacion ?? 0),
             total: Number(c.total ?? 0),

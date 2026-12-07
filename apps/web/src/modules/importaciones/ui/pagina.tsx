@@ -9,6 +9,7 @@ import {
   formatearMoneda,
 } from "@rodatech/ui";
 import { misPermisos } from "@/lib/permisos";
+import { CambiarLlegada } from "@/modules/compras/ui/cambiar-llegada";
 
 import { importaciones } from "../api/consultas";
 import {
@@ -286,6 +287,22 @@ function cuandoLlega(compra: Importacion, hoy: string): string {
         : "nadie prometió fecha";
 }
 
+/** Poner o cambiar cuándo llega, aquí mismo (07/12): es donde se mira. */
+function Llegada({ compra, className }: { compra: Importacion; className?: string }) {
+  return (
+    <CambiarLlegada
+      id={compra.id}
+      numero={compra.numero}
+      fechaEstimada={compra.fecha_estimada}
+      courier={compra.courier}
+      tracking={compra.tracking}
+      importacion
+      maritima={Boolean(compra.maritima)}
+      className={className}
+    />
+  );
+}
+
 function Gastos({ compra, puedeGastos }: { compra: Importacion; puedeGastos: boolean }) {
   const incidencia = incidenciaGastos(compra);
   // El cerrojo de la 022: los gastos se congelan en cuanto entra mercadería.
@@ -356,6 +373,7 @@ function Tarjeta({
         <div className="min-w-0">
           <dt className="text-[var(--fg-subtle)]">Llega</dt>
           <dd>{cuandoLlega(compra, hoy)}</dd>
+          {puedeGastos && compra.estado !== "recibida" ? <Llegada compra={compra} className="mt-1" /> : null}
         </div>
         <div className="min-w-0">
           <dt className="text-[var(--fg-subtle)]">Mercadería, sin IGV</dt>
@@ -448,6 +466,7 @@ function Fila({
         <span className="mt-0.5 block text-sm text-[var(--fg-subtle)]">
           {cuandoLlega(compra, hoy)}
         </span>
+        {puedeGastos && compra.estado !== "recibida" ? <Llegada compra={compra} className="mt-1.5" /> : null}
       </td>
 
       <td className="whitespace-nowrap px-4 py-2.5 text-right tabular">

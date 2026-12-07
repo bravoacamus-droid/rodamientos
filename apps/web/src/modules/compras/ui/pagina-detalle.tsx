@@ -30,6 +30,7 @@ import { BotonBloqueado } from "@/componentes/sin-permiso";
 import { detalleCompra } from "../api/consultas";
 import { quienEsperaEstos } from "../api/por-comprar";
 import { AnularCompra } from "./anular";
+import { CambiarLlegada } from "./cambiar-llegada";
 import { DocumentosCompra } from "./documentos";
 import { GastosFicha } from "./gastos-ficha";
 import { ParaQuienEs } from "./para-quien";
@@ -604,7 +605,10 @@ export default async function PaginaDetalleCompra({
           <BloqueFicha icono={<Info />} titulo="Datos de la orden">
             <DatosFicha>
               <DatoFicha etiqueta="Fecha de la factura" valor={c.fecha} />
-              <DatoFicha etiqueta="Llega el" valor={c.fecha_estimada ?? "—"} />
+              <DatoFicha
+                etiqueta="Llega el"
+                valor={c.fecha_estimada ? c.fecha_estimada.slice(0, 10).split("-").reverse().join("/") : "—"}
+              />
               <DatoFicha etiqueta="Pago" valor={textoCondicionPago(c) ?? "—"} />
               <DatoFicha etiqueta="Entrega" valor={textoEntrega(c, emisor) ?? "—"} />
               <DatoFicha etiqueta="Factura" valor={c.documento_proveedor ?? "—"} />
@@ -623,6 +627,20 @@ export default async function PaginaDetalleCompra({
               ) : null}
               <DatoFicha etiqueta="Registró" valor={c.comprador ?? "—"} />
             </DatosFicha>
+            {/* La llegada se pone o se mueve hasta que llega, aunque la orden ya
+                no se edite por tener factura del proveedor (07/12). */}
+            {puedeEditar && c.estado === "registrada" ? (
+              <CambiarLlegada
+                id={c.id}
+                numero={c.numero}
+                fechaEstimada={c.fecha_estimada}
+                courier={c.courier}
+                tracking={c.tracking}
+                importacion={c.tipo === "importacion"}
+                maritima={c.via_importacion === "maritima"}
+                className="mt-3"
+              />
+            ) : null}
 
             {/*
               LOS GASTOS, DESGLOSADOS, en las tres modalidades (095).

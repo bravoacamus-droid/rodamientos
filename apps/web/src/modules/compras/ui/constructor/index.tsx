@@ -777,6 +777,20 @@ export function ConstructorCompra({
                     placeholder={modalidad === "maritima" ? "MAEU123456789" : "Número de seguimiento"}
                   />
                 </label>
+
+                {/* Cuándo llega (07/12): Luis, «no había opción de poner el día
+                    que llega». Opcional; se cambia después desde la ficha. */}
+                <label className="flex flex-col gap-1">
+                  <span className="text-sm font-medium">Fecha estimada de llegada</span>
+                  <Input
+                    type="date"
+                    className="w-48"
+                    value={estado.fechaEstimada}
+                    onChange={(e) =>
+                      despachar({ tipo: "cabecera", campo: "fechaEstimada", valor: e.target.value })
+                    }
+                  />
+                </label>
               </div>
             ) : null}
           </section>

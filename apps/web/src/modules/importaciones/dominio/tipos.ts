@@ -31,6 +31,8 @@ export interface Importacion {
   documento_proveedor: string | null;
   courier: string | null;
   tracking: string | null;
+  /** Por barco: cambia «Courier» por «Naviera» y «Tracking» por «BL». */
+  maritima?: boolean;
   subtotal: number;
   gastos: number;
   total: number;

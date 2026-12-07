@@ -9803,3 +9803,12 @@ Otro caso de «la pieza existe, el camino no»: `anularComprobante` (004) y la c
 - **Plazo** (`plazoDeBaja`, con tests): 7 días calendario desde el día siguiente de emitida (SUNAT: desde el CDR; desde el 01/01/2027, desde la generación; aquí son el mismo día). Sale en el bloque SUNAT de la ficha y en la ventana; vencido, el botón dice «solo con nota de crédito». La Server Action también lo exige.
 - **Sin tocar:** la nota de crédito NO libera la guía (la factura no queda «anulado»): pasado el plazo, refacturar la misma guía con otra O/C sigue sin camino. Y el plazo no sale todavía en la lista.
 - **Visto en pantalla** abriendo la ventana sobre la F002-00000600 (sin anular). **La comunicación de baja nunca se ha mandado a SUNAT de verdad** (`sunat_bajas` vacía): la primera será esta.
+- **Probado en real el mismo 07/12:** Willy anuló la F002-00000605 (MATRITECH, «el cliente pasó otra O/C») y su guía T002-00000601; la RA-20261207-1 la **aceptó SUNAT** a la primera (código 0). Guía nueva T002-00000605 con la O/C 80007066, aceptada. Sale también la marca en la guía (328881c).
+
+## §DO · 07/12 — La fecha de llegada de una importación
+
+Luis, 07/12: *«para comprar internacional no había opción de poner el día que llega y todo eso»*. La pieza existía y el camino no: `compras.fecha_estimada` está desde siempre, Importaciones la lee («en 5 días», «2 días de retraso», «nadie prometió fecha») y `crear_compra` la guarda, pero **ningún campo la escribía** al registrar, y «Editar la orden» se cierra en cuanto hay factura del proveedor —en una importación, lo primero que llega—. La única, OC02-00049 (YIWU), decía «nadie prometió fecha».
+
+- **Al registrar** una importación: «Fecha estimada de llegada», al lado de courier y tracking.
+- **Después**, hasta que llegue: «Poner la fecha de llegada» / «Cambiar la llegada» en la ficha de la compra y en cada fila de Importaciones. Cambia fecha, courier y tracking (`acciones/llegada.ts`); no toca costo ni stock. Sin migración: la política de `compras` ya deja escribirlas a quien edita compras.
+- **Visto en pantalla** (las tres) y el guardado **probado como Willy** en una transacción deshecha. No se guardó nada en OC02-00049.
