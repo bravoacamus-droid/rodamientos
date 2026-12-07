@@ -76,6 +76,38 @@ export function resumirCompra(cantidad: number, proveedores: readonly ProveedorL
   };
 }
 
+export interface ResumenConAlmacen extends ResumenCompra {
+  /** Lo que sale del almacén porque lo comprado no cubre la línea. */
+  delAlmacen: number;
+  /** El costo de lo comprado solo, para la fórmula. */
+  costoCompra: number | null;
+}
+
+/**
+ * La línea entera: lo comprado más lo que pone el almacén (210).
+ *
+ * CT02-001372, 07/12: 6 × 3216-B-2RSR-TVH, 4 en el almacén a 157 y 2
+ * compradas. Se eligió «usar las 4 y comprar 2», pero la línea decía
+ * «faltan 4» y costaba 180.78, el promedio de las 2 compradas solas. Lo que
+ * lo comprado no cubre sale del almacén —salvo «Comprar igual»— y pesa con
+ * el costo del almacén. Sin ese costo (0) no se mezcla: bajaría el costo de
+ * mentira. La base hace la misma cuenta al guardar (210).
+ */
+export function resumirConAlmacen(
+  cantidad: number,
+  proveedores: readonly ProveedorLinea[],
+  almacen: { stock: number; costo: number; comprarIgual?: boolean },
+): ResumenConAlmacen {
+  const r = resumirCompra(cantidad, proveedores);
+  const delAlmacen =
+    r.costo === null || almacen.comprarIgual ? 0 : redondear2(Math.min(Math.max(almacen.stock, 0), r.falta));
+  const costo =
+    r.costo !== null && delAlmacen > 0 && almacen.costo > 0
+      ? redondear4((r.compradas * r.costo + delAlmacen * almacen.costo) / (r.compradas + delAlmacen))
+      : r.costo;
+  return { ...r, falta: redondear2(r.falta - delAlmacen), delAlmacen, costo, costoCompra: r.costo };
+}
+
 /**
  * Cuántas se le ponen al proveedor que se añade: lo que falta.
  *

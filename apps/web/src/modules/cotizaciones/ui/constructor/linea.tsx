@@ -70,7 +70,7 @@ import { DialogoKit } from "./dialogo-kit";
 import { DialogoStock } from "@/modules/productos/ui/dialogo-stock";
 import type { Accion, LineaConstructor } from "../../dominio/constructor";
 import { revisionDe } from "../../dominio/constructor";
-import { margenSobreCosto, resumirCompra } from "../../dominio/compra-linea";
+import { margenSobreCosto, resumirConAlmacen } from "../../dominio/compra-linea";
 import { situacionDeLinea } from "../../dominio/situacion-linea";
 import {
   DIAS_POR_DEFECTO,
@@ -230,7 +230,12 @@ export function FilaLinea({
     el botón en color: es lo que hay que hacer antes de mandarla.
   */
   const puedeAnalizar = linea.productoId !== null && !esKit;
-  const compra = resumirCompra(linea.cantidad, linea.proveedores);
+  // 210: lo que lo comprado no cubre lo pone el almacén; no es lo que «falta».
+  const compra = resumirConAlmacen(linea.cantidad, linea.proveedores, {
+    stock: linea.stock,
+    costo: linea.costoAlmacen ?? 0,
+    comprarIgual: linea.comprarIgual,
+  });
   const analizada = compra.costo !== null;
   /*
     De dónde sale (04/11): con el almacén alcanzando, sale del almacén aunque
@@ -289,6 +294,7 @@ export function FilaLinea({
           <span className="flex flex-col items-start gap-0.5">
             <Button type="button" variant="link" onClick={() => setAnalizando(true)} className="text-sm">
               {nombreCompra}
+              {compra.delAlmacen > 0 ? ` + ${compra.delAlmacen} del almacén` : ""}
               {compra.falta > 0 ? ` · faltan ${compra.falta}` : ""}
             </Button>
             {linea.comprarIgual && linea.stock > 0 ? (

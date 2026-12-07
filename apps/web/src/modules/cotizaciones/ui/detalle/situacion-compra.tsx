@@ -46,6 +46,9 @@ export function datosDeSituacion(l: LineaFicha): DatosSituacion {
   const necesita = Number(l.cantidad);
   const r = resumirCompra(necesita, proveedores);
   const comprando = proveedores.filter((p) => p.cantidad > 0);
+  // 210: lo que lo comprado no cubre sale del almacén (CT02-001372: 4 + 2).
+  const delAlmacen = l.comprar_igual ? 0 : Math.min(Math.max(l.stock, 0), r.falta);
+  const quien = comprando.length === 1 ? (comprando[0]?.nombre ?? "—") : `${comprando.length} proveedores`;
   const esKit = Boolean(l.productos?.es_kit);
   return {
     situacion: situacionDeLinea({
@@ -62,7 +65,9 @@ export function datosDeSituacion(l: LineaFicha): DatosSituacion {
     compra:
       r.costo === null
         ? null
-        : `${comprando.length === 1 ? (comprando[0]?.nombre ?? "—") : `${comprando.length} proveedores`} · ${usd(r.costo)}`,
+        : delAlmacen > 0
+          ? `${delAlmacen} del almacén + ${r.compradas} de ${quien} · ${usd(r.costo)}`
+          : `${quien} · ${usd(r.costo)}`,
     comprarIgual: l.comprar_igual,
   };
 }

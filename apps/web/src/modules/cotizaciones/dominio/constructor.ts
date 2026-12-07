@@ -1,4 +1,4 @@
-import { proveedoresAPayload, resumirCompra, type ProveedorLinea } from "./compra-linea";
+import { proveedoresAPayload, resumirCompra, resumirConAlmacen, type ProveedorLinea } from "./compra-linea";
 import { lineasBajoPiso, revisarPiso, type RevisionPiso } from "./piso";
 import { numerosDeItem } from "./numeracion";
 import { calcularTotales, redondear2, redondear4, type TotalesCotizacion } from "./totales";
@@ -81,6 +81,12 @@ export interface LineaConstructor {
   /** P.V. del maestro, para poder volver a él tras negociar. */
   precioLista: number;
   stock: number;
+  /**
+   * A cuánto está lo del almacén: el promedio del kardex o el último costo de
+   * la ficha (210). Lo que la compra analizada no cubre sale de ahí y pesa en
+   * el costo de la línea. No es `costoUnitario`, que el análisis pisa.
+   */
+  costoAlmacen?: number;
   /**
    * Cuándo puede entregarse ESTA línea (040).
    *
@@ -410,6 +416,7 @@ function desdeProducto(
     precioMercado: producto.precio_mercado ?? 0,
     precioLista: producto.precio_venta,
     stock: producto.stock ?? 0,
+    costoAlmacen: producto.costo_promedio || producto.ultimo_costo || 0,
     disponibilidad: "inmediata",
     diasEntrega: null,
     proveedores: [],
@@ -635,13 +642,20 @@ function reducirCrudo(estado: EstadoConstructor, accion: Accion): EstadoConstruc
 
     case "compraAnalizada":
       return mapear(estado, accion.key, (l) => {
-        const { costo, compradas } = resumirCompra(l.cantidad, accion.proveedores);
+        const { compradas } = resumirCompra(l.cantidad, accion.proveedores);
+        // Analizar una compra cuando el almacén ya alcanza es comprar igual
+        // (Willy, 04/11: «tengo 10 y me piden 10, pero tengo que comprar»).
+        const comprarIgual = compradas > 0 && l.cantidad > 0 && l.stock >= l.cantidad;
+        // 210: lo que lo comprado no cubre sale del almacén y pesa con su costo.
+        const { costo } = resumirConAlmacen(l.cantidad, accion.proveedores, {
+          stock: l.stock,
+          costo: l.costoAlmacen ?? 0,
+          comprarIgual,
+        });
         return {
           ...l,
           proveedores: accion.proveedores,
-          // Analizar una compra cuando el almacén ya alcanza es comprar igual
-          // (Willy, 04/11: «tengo 10 y me piden 10, pero tengo que comprar»).
-          comprarIgual: compradas > 0 && l.cantidad > 0 && l.stock >= l.cantidad,
+          comprarIgual,
           // El costo de ESTA compra manda sobre el de la ficha; sin nada
           // comprable (solo precios apuntados) se queda el que había.
           costoUnitario: costo ?? l.costoUnitario,
@@ -752,6 +766,7 @@ function reducirCrudo(estado: EstadoConstructor, accion: Accion): EstadoConstruc
           precioMercado: p.precioMercado,
           precioLista: p.precioLista > 0 ? p.precioLista : l.precioLista,
           stock: p.stock,
+          costoAlmacen: p.costoAlmacen,
         };
       });
 
@@ -821,6 +836,7 @@ function reducirCrudo(estado: EstadoConstructor, accion: Accion): EstadoConstruc
           precioMinimo: p.precio_minimo ?? 0,
           precioMercado: p.precio_mercado ?? 0,
           stock: p.stock ?? 0,
+          costoAlmacen: p.costo_promedio || p.ultimo_costo || 0,
         };
       });
     }

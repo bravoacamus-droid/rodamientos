@@ -30,6 +30,7 @@ import {
   margenSobreCosto,
   precioConMargen,
   resumirCompra,
+  resumirConAlmacen,
   type ProveedorLinea,
 } from "../../dominio/compra-linea";
 import type { Accion, LineaConstructor } from "../../dominio/constructor";
@@ -132,17 +133,34 @@ export function AnalizarCompra({
     guarda: al aprobar se mira el stock real (`faltaAnalisisDe`), y lo que se
     lleva del almacén no pide análisis.
   */
-  const [eleccion, setEleccion] = React.useState<"parcial" | "comprar" | null>(
-    linea.stock > 0 && linea.proveedores.length === 0 ? null : "comprar",
-  );
+  const [eleccion, setEleccion] = React.useState<"parcial" | "comprar" | null>(() => {
+    if (linea.stock > 0 && linea.proveedores.length === 0) return null;
+    // 210: al volver a abrir lo ya analizado (CT02-001372), si lo comprado no
+    // cubre la línea, el resto ya salía del almacén: se reabre así, y no con
+    // «faltan 4» teniendo las 4.
+    if (linea.stock > 0 && !linea.comprarIgual && resumirCompra(linea.cantidad, linea.proveedores).falta > 0) {
+      return "parcial";
+    }
+    return "comprar";
+  });
   const alcanza = linea.stock >= linea.cantidad;
   const delAlmacen = eleccion === "parcial" ? Math.min(Math.max(linea.stock, 0), linea.cantidad) : 0;
   /** Lo que hay que comprar: lo cotizado menos lo que sale del almacén. */
   const aComprar = Math.max(0, linea.cantidad - delAlmacen);
   const resumen = resumirCompra(aComprar, filas);
+  /*
+    El costo de la LÍNEA (210): lo comprado más lo del almacén, cada uno a su
+    costo. Es lo que guarda la base y lo que da el margen de verdad.
+  */
+  const costoAlmacen = linea.costoAlmacen ?? 0;
+  const mezcla = resumirConAlmacen(linea.cantidad, filas, {
+    stock: eleccion === "parcial" ? linea.stock : 0,
+    costo: costoAlmacen,
+  });
+  const costoLinea = mezcla.costo;
   const venta = numero(precioVenta) ?? 0;
-  const margen = margenSobreCosto(venta, resumen.costo);
-  const ganancia = resumen.costo === null ? null : venta - resumen.costo;
+  const margen = margenSobreCosto(venta, costoLinea);
+  const ganancia = costoLinea === null ? null : venta - costoLinea;
   const yaEstan = new Set(filas.map((f) => f.proveedorId));
 
   const anadir = (p: { id: string; nombre: string; precio?: number | null }) =>
@@ -229,6 +247,9 @@ export function AnalizarCompra({
   const formula = filas
     .filter((f) => f.cantidad > 0 && costoUsd(f) !== null)
     .map((f) => `${f.cantidad} × ${usd(costoUsd(f) ?? 0)}`);
+  const pesaElAlmacen = mezcla.delAlmacen > 0 && costoAlmacen > 0 && costoLinea !== null;
+  if (pesaElAlmacen) formula.push(`${mezcla.delAlmacen} del almacén × ${usd(costoAlmacen)}`);
+  const divisor = mezcla.compradas + (pesaElAlmacen ? mezcla.delAlmacen : 0);
 
   return (
     <Dialog open onOpenChange={(v) => (v ? null : onCerrar())}>
@@ -615,14 +636,14 @@ export function AnalizarCompra({
             <Scale className="size-6 text-brand-600" aria-hidden="true" />
             <div>
               <span className="text-sm text-[var(--fg-muted)]">Tu costo por unidad</span>
-              <p className="text-2xl font-bold tabular">{resumen.costo === null ? "—" : usd(resumen.costo)}</p>
+              <p className="text-2xl font-bold tabular">{costoLinea === null ? "—" : usd(costoLinea)}</p>
             </div>
             {formula.length > 1 ? (
               <p className="text-sm text-[var(--fg-muted)]">
-                ({formula.join(" + ")}) / {resumen.compradas}
+                ({formula.join(" + ")}) / {divisor}
               </p>
             ) : null}
-            {resumen.costo === null ? (
+            {costoLinea === null ? (
               <p className="text-sm text-[var(--fg-muted)]">Pon al menos un proveedor con cantidad y precio.</p>
             ) : null}
           </section>
@@ -659,27 +680,27 @@ export function AnalizarCompra({
                   Precio de lista: {usd(linea.precioLista)}
                 </Button>
               ) : null}
-              {resumen.costo !== null ? (
+              {costoLinea !== null ? (
                 <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
                   {MARGENES_RAPIDOS.map((m) => (
                     <Button
                       key={m}
                       type="button"
                       variant="outline"
-                      onClick={() => setPrecioVenta(String(precioConMargen(resumen.costo ?? 0, m)))}
+                      onClick={() => setPrecioVenta(String(precioConMargen(costoLinea ?? 0, m)))}
                     >
-                      +{m * 100} % → {usd(precioConMargen(resumen.costo ?? 0, m))}
+                      +{m * 100} % → {usd(precioConMargen(costoLinea ?? 0, m))}
                     </Button>
                   ))}
                 </div>
               ) : null}
             </div>
 
-            {resumen.costo !== null && ganancia !== null && margen !== null ? (
+            {costoLinea !== null && ganancia !== null && margen !== null ? (
               ganancia < 0 ? (
                 <p className="flex items-center gap-2 rounded-md bg-[var(--danger-bg)] px-3 py-2 font-semibold text-[var(--danger)]">
                   <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
-                  Pierdes {usd(-ganancia)} por unidad. No lo vendas por debajo de {usd(resumen.costo)}.
+                  Pierdes {usd(-ganancia)} por unidad. No lo vendas por debajo de {usd(costoLinea)}.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -691,16 +712,16 @@ export function AnalizarCompra({
             ) : null}
 
             <ul className="flex flex-col gap-0.5 text-sm text-[var(--fg-muted)]">
-              {resumen.costo !== null ? <li>Por debajo de {usd(resumen.costo)} pierdes dinero.</li> : null}
+              {costoLinea !== null ? <li>Por debajo de {usd(costoLinea)} pierdes dinero.</li> : null}
               {linea.precioMinimo > 0 ? (
                 <li className={venta < linea.precioMinimo ? "font-semibold text-[var(--danger)]" : undefined}>
                   Tu precio mínimo de venta es {usd(linea.precioMinimo)}.
                 </li>
               ) : null}
-              {ref?.ultimaVenta && resumen.costo !== null ? (
+              {ref?.ultimaVenta && costoLinea !== null ? (
                 <li>
                   La última vez lo vendiste a {usd(ref.ultimaVenta.precio)}: con este costo ganarías{" "}
-                  {pct(margenSobreCosto(ref.ultimaVenta.precio, resumen.costo) ?? 0)}.
+                  {pct(margenSobreCosto(ref.ultimaVenta.precio, costoLinea) ?? 0)}.
                 </li>
               ) : null}
             </ul>

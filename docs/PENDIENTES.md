@@ -9776,3 +9776,18 @@ Luis, por Willy: *«algunos productos tienen que ser dinámicos con la unidad de
 - **Sin tocar:** compras (la orden y la recepción ya aceptan metros con decimales; el desglose en piezas ahí no está), kardex e inventario.
 
 **Sin ver en pantalla** (sin sesión). tsc, lint, 1914 tests y build en verde.
+
+
+## §DM · 07/12 — Lo del almacén cuenta en el costo de la compra analizada (210)
+
+Luis, 07/12, con la CT02-001372 (MINERA SAN LUIS II, de Mary): *«en el item 3 ps dice falta 4 y no deberia porque ya hay 4 en almacen»*.
+
+Ítem 3: 6 × 3216-B-2RSR-TVH. Había 4 en el almacén (REC-26-00059, compra libre a OMNITECNICA a USD 157, 10:25) y al analizar se eligió «Usar las 4 del almacén y comprar 2»: 1 a 166.55 (RODASUR) y 1 a 195.00 (B.C. BEARING). Esa elección no se guarda, así que:
+
+- la línea decía «2 proveedores · faltan 4» con las 4 en el almacén;
+- el costo era el de las 2 compradas solas, 180.78 (2.87 %), y la cotización salía al 6.19 %. Con las 4 a 157 es **164.93**.
+
+**Arreglo:** lo que la compra analizada no cubre sale del almacén (lo disponible, cantidad − reservado), salvo «Comprar igual», y pesa con el costo del almacén (promedio del kardex o, si nunca entró, el último de la ficha; sin costo no se mezcla).
+- **210:** `guardar_proveedores_de_lineas` (parche a la función VIVA). Centinela que la EJECUTA sobre la 1372 y se deshace.
+- `resumirConAlmacen` (dominio, con tests): editor, ventana de análisis (se reabre en «parcial» y enseña la fórmula con «4 del almacén × 157») y ficha («4 del almacén + 2 de 2 proveedores»).
+- **Visto en pantalla** el 07/12 (sin guardar). La CT02-001372 sigue guardada con 180.78 hasta que alguien abra el análisis del ítem 3, pulse «Usar este costo y precio» y guarde.

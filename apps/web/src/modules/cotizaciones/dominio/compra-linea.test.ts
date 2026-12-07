@@ -8,6 +8,7 @@ import {
   proponerPendientes,
   proveedoresAPayload,
   resumirCompra,
+  resumirConAlmacen,
   type ProveedorLinea,
 } from "./compra-linea";
 
@@ -148,5 +149,42 @@ describe("otro pedido con la misma cotización (121)", () => {
     expect(proponerPendientes([linea(10, 8, [prov("p2", 7, 10), prov("p3", 3, 12)])], new Map())).toEqual(
       proponerOrdenes([linea(10, 8, [prov("p2", 7, 10), prov("p3", 3, 12)])]),
     );
+  });
+});
+
+describe("lo que pone el almacén (210, CT02-001372)", () => {
+  const compra = [prov("omni", 1, 166.55), prov("otro", 1, 195)];
+
+  it("4 del almacén a 157 y 2 compradas: no faltan, y el costo es de las 6", () => {
+    const r = resumirConAlmacen(6, compra, { stock: 4, costo: 157 });
+    expect(r.delAlmacen).toBe(4);
+    expect(r.falta).toBe(0);
+    expect(r.costoCompra).toBe(180.775);
+    expect(r.costo).toBe(164.925);
+  });
+
+  it("con «Comprar igual» el almacén no pone nada", () => {
+    const r = resumirConAlmacen(6, compra, { stock: 4, costo: 157, comprarIgual: true });
+    expect(r.delAlmacen).toBe(0);
+    expect(r.falta).toBe(4);
+    expect(r.costo).toBe(180.775);
+  });
+
+  it("si el almacén no alcanza, sigue faltando lo que falta", () => {
+    const r = resumirConAlmacen(6, compra, { stock: 1, costo: 157 });
+    expect(r.delAlmacen).toBe(1);
+    expect(r.falta).toBe(3);
+  });
+
+  it("sin costo del almacén no se mezcla: un cero lo bajaría de mentira", () => {
+    const r = resumirConAlmacen(6, compra, { stock: 4, costo: 0 });
+    expect(r.falta).toBe(0);
+    expect(r.costo).toBe(180.775);
+  });
+
+  it("sin nada analizado no hay costo ni nada del almacén", () => {
+    const r = resumirConAlmacen(6, [], { stock: 4, costo: 157 });
+    expect(r.costo).toBeNull();
+    expect(r.delAlmacen).toBe(0);
   });
 });

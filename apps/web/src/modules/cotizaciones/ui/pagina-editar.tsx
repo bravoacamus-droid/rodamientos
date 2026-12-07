@@ -104,11 +104,20 @@ export default async function PaginaEditarCotizacion({
   */
   const productos = [...new Set(lineas.map((l) => l.producto_id).filter((x): x is string => !!x))];
   const stockDe = new Map<string, number>();
+  const costoAlmacenDe = new Map<string, number>();
   if (productos.length > 0) {
     const supabase = await clienteServidor();
     const { data } = await supabase.from("stock").select("producto_id, cantidad, reservado").in("producto_id", productos);
     for (const s of data ?? []) {
       stockDe.set(String(s.producto_id), Number(s.cantidad ?? 0) - Number(s.reservado ?? 0));
+    }
+    // 210: a cuánto está lo del almacén, que pesa en el costo de lo analizado.
+    const { data: costos } = await supabase
+      .from("productos")
+      .select("id, costo_promedio, ultimo_costo")
+      .in("id", productos);
+    for (const p of costos ?? []) {
+      costoAlmacenDe.set(String(p.id), Number(p.costo_promedio || p.ultimo_costo || 0));
     }
   }
 
@@ -191,6 +200,7 @@ export default async function PaginaEditarCotizacion({
       precioMercado: 0,
       precioLista: l.valor_unitario,
       stock: l.producto_id ? (stockDe.get(l.producto_id) ?? 0) : 0,
+      costoAlmacen: l.producto_id ? (costoAlmacenDe.get(l.producto_id) ?? 0) : 0,
       disponibilidad: l.disponibilidad,
       diasEntrega: l.dias_entrega,
       proveedores: proveedoresGuardados(l.cotizacion_item_proveedores),
