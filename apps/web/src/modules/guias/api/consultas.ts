@@ -268,7 +268,8 @@ export async function detalleGuia(
          baja_sunat_en, baja_sunat_nota,
          bajador:perfiles!guias_remision_baja_sunat_por_fkey(nombre),
          guia_items(id, producto_id, orden, codigo, descripcion, cantidad, unidad_codigo, peso_kg,
-                    productos(es_kit, stock(cantidad)))`,
+                    cotizacion_items(producto_id, marca),
+                    productos(es_kit, stock(cantidad), marcas(nombre)))`,
       )
       .eq("id", id)
       .maybeSingle();
@@ -288,7 +289,12 @@ export async function detalleGuia(
         cantidad: number;
         unidad_codigo: string | null;
         peso_kg: number | null;
-        productos: { es_kit: boolean | null; stock: { cantidad: number }[] | { cantidad: number } | null } | null;
+        cotizacion_items: { producto_id: string | null; marca: string | null } | null;
+        productos: {
+          es_kit: boolean | null;
+          stock: { cantidad: number }[] | { cantidad: number } | null;
+          marcas: { nombre: string | null } | null;
+        } | null;
       }> | null;
     };
 
@@ -314,6 +320,15 @@ export async function detalleGuia(
         unidad: i.unidad_codigo ?? "NIU",
         cantidad: Number(i.cantidad ?? 0),
         peso_kg: Number(i.peso_kg ?? 0),
+        /*
+          La marca, impresa como en la factura (Willy, 07/12). La de la línea de
+          la cotización si es el mismo producto —es la que se vendió—; si no
+          (la pieza de un kit), la de la ficha del producto.
+        */
+        marca:
+          (i.cotizacion_items?.producto_id === i.producto_id ? i.cotizacion_items?.marca : null) ??
+          i.productos?.marcas?.nombre ??
+          null,
         stock: i.productos?.es_kit ? null : stockDe(i.productos?.stock ?? null),
       }));
 

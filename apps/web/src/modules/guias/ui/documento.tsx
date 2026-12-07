@@ -46,6 +46,8 @@ export function DocumentoGuia({
       columnas={[
         { clave: "n", titulo: "#", alinear: "centro" },
         { clave: "codigo", titulo: "Código" },
+        // La marca, como en la factura (Willy, 07/12).
+        { clave: "marca", titulo: "Marca" },
         { clave: "descripcion", titulo: "Descripción" },
         { clave: "cantidad", titulo: "Cant.", alinear: "derecha" },
         { clave: "unidad", titulo: "U.M.", alinear: "centro" },
@@ -53,6 +55,7 @@ export function DocumentoGuia({
       filas={g.lineas.map((l, i) => ({
         n: i + 1,
         codigo: <span className="font-medium">{l.codigo}</span>,
+        marca: l.marca ?? "—",
         descripcion: l.descripcion,
         cantidad: <span className="tabular">{l.cantidad}</span>,
         unidad: l.unidad,

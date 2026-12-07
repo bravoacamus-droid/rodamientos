@@ -115,6 +115,7 @@ export function hojaDeGuia(g: GuiaDetalle, emisor: EmisorHoja): HojaPdf {
     columnas: [
       { clave: "n", titulo: "#", alinear: "centro" },
       { clave: "codigo", titulo: "Código" },
+      { clave: "marca", titulo: "Marca" },
       { clave: "descripcion", titulo: "Descripción" },
       { clave: "cantidad", titulo: "Cant.", alinear: "derecha" },
       { clave: "unidad", titulo: "U.M.", alinear: "centro" },
@@ -122,6 +123,7 @@ export function hojaDeGuia(g: GuiaDetalle, emisor: EmisorHoja): HojaPdf {
     filas: g.lineas.map((l, i) => ({
       n: String(i + 1),
       codigo: l.codigo,
+      marca: l.marca ?? "—",
       descripcion: l.descripcion,
       cantidad: String(l.cantidad),
       unidad: l.unidad,

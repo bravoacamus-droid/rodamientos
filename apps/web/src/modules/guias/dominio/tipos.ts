@@ -79,6 +79,8 @@ export interface LineaGuia {
   unidad: string;
   cantidad: number;
   peso_kg: number;
+  /** La marca que se imprime (07/12). Null si no tiene. */
+  marca?: string | null;
   /**
    * Lo que hay ahora en el almacén, para avisar al emitir si queda en
    * negativo (auditoría 14/10). `null` en un kit: sale por sus piezas (086).
