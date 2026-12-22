@@ -55,13 +55,20 @@ export function RecordatorioAvisos() {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3">
-      <Bell aria-hidden="true" className="size-5 shrink-0 text-brand-600" />
-      <p className="min-w-0 flex-1 text-sm">
-        <strong>¿Quieres que los avisos te lleguen al celular?</strong> Así no hace falta entrar al
-        sistema para enterarte.
-      </p>
-      <div className="flex gap-2">
+    <div className="flex flex-col gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface)] p-3 sm:flex-row sm:items-center">
+      {/* En el teléfono va en dos pisos (Luis, 18/12): en una fila, los dos
+          botones dejaban a la frase una columna de una palabra por renglón. */}
+      <div className="flex min-w-0 flex-1 items-start gap-3">
+        <Bell
+          aria-hidden="true"
+          className="mt-0.5 size-5 shrink-0 text-brand-600"
+        />
+        <p className="min-w-0 flex-1 text-base sm:text-sm">
+          <strong>¿Quieres que los avisos te lleguen al celular?</strong> Así no
+          hace falta entrar al sistema para enterarte.
+        </p>
+      </div>
+      <div className="flex gap-2 [&>*]:flex-1 sm:[&>*]:flex-none">
         <Button asChild size="md">
           <Link href="/perfil#avisos">Activar avisos</Link>
         </Button>

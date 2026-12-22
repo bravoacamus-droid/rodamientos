@@ -20,7 +20,10 @@ import { cerrarSesion } from "@/app/login/acciones";
 /** Las dos primeras iniciales del nombre: «Willy Fernández» → «WF». */
 function iniciales(nombre: string): string {
   const partes = nombre.trim().split(/\s+/).filter(Boolean);
-  const letras = partes.slice(0, 2).map((p) => p[0] ?? "").join("");
+  const letras = partes
+    .slice(0, 2)
+    .map((p) => p[0] ?? "")
+    .join("");
   return letras.toLocaleUpperCase("es-PE") || "?";
 }
 
@@ -35,18 +38,23 @@ export function MenuUsuario({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="subtle" className="gap-2 sm:pl-1.5">
+        <Button variant="subtle" className="gap-2 px-2 sm:pl-1.5">
           {/* Sus iniciales en un círculo del azul de la marca (27/11): es la
               forma en que cualquier programa dice «esta es tu cuenta», y le da
               a la esquina de la barra un ancla de color. El nombre sigue al
               lado, que es lo que dice de quién es. En el teléfono no cabe. */}
           <span
             aria-hidden="true"
-            className="hidden size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white ring-2 ring-accent-400/70 sm:grid"
+            className="grid size-7 shrink-0 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white ring-2 ring-accent-400/70"
           >
             {iniciales(nombre)}
           </span>
-          <span className="max-w-28 truncate sm:max-w-40">{nombre}</span>
+          {/* En el teléfono solo las iniciales (Luis, 18/12, a 393 px: «muy
+              apretados»): el nombre se cortaba en «GIUSEPPE» y empujaba la
+              barra. El nombre completo sigue dentro del desplegable. */}
+          <span className="sr-only sm:not-sr-only sm:max-w-40 sm:truncate">
+            {nombre}
+          </span>
           {/* En el teléfono el rol no cabe al lado del botón «Menú» y del
               logo (02/11, a 390 px). Sigue dentro del desplegable. */}
           {rol ? (
@@ -60,7 +68,9 @@ export function MenuUsuario({
         <DropdownMenuLabel className="normal-case tracking-normal">
           <span className="block truncate text-[var(--fg)]">{nombre}</span>
           {rol ? (
-            <span className="block truncate font-normal text-[var(--fg-muted)]">{rol}</span>
+            <span className="block truncate font-normal text-[var(--fg-muted)]">
+              {rol}
+            </span>
           ) : null}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -80,13 +90,19 @@ export function MenuUsuario({
         */}
         <DropdownMenuItem asChild>
           <Link href="/perfil" className="w-full">
-            <UserRound className="size-4 text-[var(--fg-muted)]" aria-hidden="true" />
+            <UserRound
+              className="size-4 text-[var(--fg-muted)]"
+              aria-hidden="true"
+            />
             Mi perfil
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/accesibilidad" className="w-full">
-            <Accessibility className="size-4 text-[var(--fg-muted)]" aria-hidden="true" />
+            <Accessibility
+              className="size-4 text-[var(--fg-muted)]"
+              aria-hidden="true"
+            />
             Letra y colores
           </Link>
         </DropdownMenuItem>
@@ -97,7 +113,10 @@ export function MenuUsuario({
         <form action={cerrarSesion}>
           <DropdownMenuItem asChild>
             <button type="submit" className="w-full text-left">
-              <LogOut className="size-4 text-[var(--fg-muted)]" aria-hidden="true" />
+              <LogOut
+                className="size-4 text-[var(--fg-muted)]"
+                aria-hidden="true"
+              />
               Cerrar sesión
             </button>
           </DropdownMenuItem>
