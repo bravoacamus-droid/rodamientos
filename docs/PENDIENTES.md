@@ -9812,3 +9812,11 @@ Luis, 07/12: *«para comprar internacional no había opción de poner el día qu
 - **Al registrar** una importación: «Fecha estimada de llegada», al lado de courier y tracking.
 - **Después**, hasta que llegue: «Poner la fecha de llegada» / «Cambiar la llegada» en la ficha de la compra y en cada fila de Importaciones. Cambia fecha, courier y tracking (`acciones/llegada.ts`); no toca costo ni stock. Sin migración: la política de `compras` ya deja escribirlas a quien edita compras.
 - **Visto en pantalla** (las tres) y el guardado **probado como Willy** en una transacción deshecha. No se guardó nada en OC02-00049.
+
+## §DP · 22/12 — La orden de compra del cliente, opcional también en la factura (211)
+
+Luis, 22/12: *«la orden de compra del cliente, se ponga en guía o en la factura o donde esté, tiene que ser opcional… le anda obligando el sistema»*. A Willy le llegó un cliente que no manda orden y no podía facturar: desde la 206 (30/11) la factura la exigía en las tres capas.
+
+- **Quitada en las tres:** la pantalla (sin asterisco, «(opcional)», sin renglón en la lista «Listo / Falta» ni caja roja), la Server Action (`bloqueoOrdenCompra` borrada) y la base (211 quita el bloque de la 206 de `emitir_comprobante` viva; su centinela ejecuta la función con una guía falsa y comprueba que una factura sin orden ya pasa de largo, sin mover correlativos).
+- **Si se escribe, sale impresa**; si no, la factura no lleva el renglón (`papel.ts` ya lo pintaba solo con valor). La propuesta desde la guía o la cotización sigue igual.
+- En la guía ya era opcional desde la 206.

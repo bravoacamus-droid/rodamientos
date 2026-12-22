@@ -11,8 +11,8 @@ import type { GuiaDetalle } from "./tipos";
  * quiso en la guía y se hizo obligatoria; el 30/11, por llamada con Luis:
  * *«en la guía la orden del cliente es opcional… pero cuando va a hacer la
  * factura, sí o sí tiene que ingresar la orden del cliente»*. Si se pone en
- * la guía, llega sola a la factura; si no, la exige la factura
- * (`bloqueoOrdenCompra`, en facturación).
+ * la guía, llega sola a la factura. Desde el 22/12 tampoco la exige la
+ * factura (Luis: «tiene que ser opcional»; migración 211).
  */
 export function faltaParaEmitir(
   g: Pick<

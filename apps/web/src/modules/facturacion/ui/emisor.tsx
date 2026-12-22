@@ -39,7 +39,6 @@ import { cargarCotizacion } from "../acciones/cargar";
 import { guardarBorradorFactura, type DatosBorradorFactura } from "../acciones/borrador";
 import { emitirComprobante, type ResultadoEmision } from "../acciones/emitir";
 import {
-  bloqueoOrdenCompra,
   bloqueosEmision,
   conSusPiezas,
   cuotasDe,
@@ -161,8 +160,9 @@ export function EmisorComprobante({
     formato: quien decide qué se imprime es el cliente que la manda.
 
     Arranca con la de las guías de esta factura o la de la cotización
-    (`ordenCompraPropuesta`). Obligatoria desde el 30/11: en la guía pasó a
-    ser opcional, y aquí es donde sale impresa.
+    (`ordenCompraPropuesta`). Opcional (22/12, Luis: «tiene que ser
+    opcional»): fue obligatoria del 30/11 al 22/12 y un cliente sin orden
+    dejaba a Willy sin poder facturar. Si se escribe, sale impresa.
   */
   const [ordenCompra, setOrdenCompra] = useState("");
   /*
@@ -466,12 +466,10 @@ export function EmisorComprobante({
               // que no cuadre, así que se avisa aquí antes de pulsar.
               opciones.guias,
             ),
-            ...bloqueoOrdenCompra(tipo, ordenCompra),
           ]
         : [],
-    [cot, aEmitir, totales.total, tipo, opciones.guias, ordenCompra],
+    [cot, aEmitir, totales.total, tipo, opciones.guias],
   );
-  const faltaOrden = bloqueos.some((b) => b.campo === "ordenCompra");
   /** De dónde salió la O/C que se ve: no se dice «de la guía» si se tecleó. */
   const ordenVieneDe = !cot || !ordenCompra.trim()
     ? null
@@ -735,7 +733,8 @@ export function EmisorComprobante({
 
             <label className="flex min-w-0 flex-col gap-1">
               <span className="text-sm font-medium">
-                Orden de compra del cliente <span className="text-[var(--danger)]">*</span>
+                Orden de compra del cliente{" "}
+                <span className="font-normal text-[var(--fg-muted)]">(opcional)</span>
               </span>
               <Input
                 id="fac-oc"
@@ -744,20 +743,12 @@ export function EmisorComprobante({
                 placeholder={cot ? "Escribe el número de la orden" : "Elige primero la cotización"}
                 disabled={!cot}
                 maxLength={60}
-                aria-required
-                aria-invalid={faltaOrden || undefined}
                 aria-describedby="fac-oc-ayuda"
               />
-              {/* Obligatoria desde el 30/11 (Willy): la guía puede ir sin ella. */}
-              <span
-                id="fac-oc-ayuda"
-                className={faltaOrden ? "text-sm font-medium text-[var(--danger)]" : "text-sm text-[var(--fg-muted)]"}
-              >
-                {faltaOrden
-                  ? "Obligatoria: escríbela para poder emitir la factura."
-                  : ordenVieneDe
-                    ? `Viene de ${ordenVieneDe}; sale impresa en la factura.`
-                    : "Sale impresa en la factura."}
+              <span id="fac-oc-ayuda" className="text-sm text-[var(--fg-muted)]">
+                {ordenVieneDe
+                  ? `Viene de ${ordenVieneDe}; sale impresa en la factura.`
+                  : "Si el cliente la mandó, sale impresa en la factura. Si no, déjala vacía."}
               </span>
             </label>
             </div>
@@ -1155,22 +1146,6 @@ export function EmisorComprobante({
                       titulo: "Productos y montos",
                       falta: textoBloqueos(bloqueos, ["lineas", "montos"]),
                     },
-                    /*
-                      La orden del cliente (Willy, 30/11; migración 206): en
-                      la guía es opcional y aquí obligatoria, solo en la
-                      factura. Sin este renglón la lista diría «Todo listo»
-                      con el botón de emitir apagado.
-                    */
-                    ...(tipo === "factura"
-                      ? [
-                          {
-                            clave: "ordenCompra",
-                            titulo: "Orden de compra del cliente",
-                            falta: textoBloqueos(bloqueos, ["ordenCompra"]),
-                            detalleListo: `Orden ${ordenCompra.trim()}: sale impresa en la factura.`,
-                          },
-                        ]
-                      : []),
                   ]}
                   aviso={
                     <>
@@ -1261,26 +1236,6 @@ export function EmisorComprobante({
               botón que la resuelve.
             */}
 
-            {/* La O/C (Willy, 30/11) ya sale en su renglón de la lista. Esta
-                caja se queda, como la de la guía, por el botón: el campo está
-                arriba y puede no verse. */}
-            {faltaOrden ? (
-              <div className="anim-entrada rounded-xl border border-l-4 border-[var(--danger)] bg-[var(--danger-bg)] p-4">
-                <p className="text-base font-bold text-[var(--danger)]">
-                  Falta la orden de compra del cliente
-                </p>
-                <p className="mt-0.5 text-sm">
-                  La guía puede ir sin ella, pero en la factura sale impresa y es obligatoria.
-                </p>
-                <Button
-                  type="button"
-                  className="mt-3 px-4"
-                  onClick={() => document.getElementById("fac-oc")?.focus()}
-                >
-                  Escribir la orden
-                </Button>
-              </div>
-            ) : null}
           </div>
 
           {/* Debajo del resumen, no encima: primero se mira lo que se cobra y
@@ -1318,8 +1273,6 @@ export function EmisorComprobante({
                   emitiendo,
                   motivo: bloqueos.some((b) => b.campo === "guia")
                     ? "Falta la guía: emítela primero y vuelve."
-                    : faltaOrden && bloqueos.length === 1
-                      ? "Falta la orden de compra del cliente: cierra la vista previa y escríbela."
                     : bloqueos.length > 0
                       ? "Hay algo que corregir antes de emitir."
                       : null,

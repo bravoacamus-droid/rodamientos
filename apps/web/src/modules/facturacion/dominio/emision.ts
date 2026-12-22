@@ -53,30 +53,19 @@ export function tipoSugerido(tipoDocumento: string | null): TipoComprobante {
 }
 
 export interface Bloqueo {
-  campo: "cliente" | "documento" | "lineas" | "tipo" | "montos" | "guia" | "cantidades" | "ordenCompra";
+  campo: "cliente" | "documento" | "lineas" | "tipo" | "montos" | "guia" | "cantidades";
   mensaje: string;
 }
 
-/**
- * La orden de compra del cliente, obligatoria en la FACTURA (30/11).
+/*
+ * La orden de compra del cliente es OPCIONAL también en la factura (22/12).
  *
- * Willy, por llamada con Luis: *«en la guía la orden del cliente es
- * opcional… pero cuando va a hacer la factura, sí o sí tiene que ingresar la
- * orden del cliente, porque ahí sí se imprime»*. Antes la exigía la guía y la
- * factura la heredaba; ahora que la guía puede ir sin ella, la pide aquí.
- *
- * Solo la factura: la boleta es para el técnico que compra suelto, que no
- * tiene orden. La base lo repite en `emitir_comprobante` (206).
+ * Del 30/11 al 22/12 fue obligatoria (Willy: «sí o sí tiene que ingresar la
+ * orden del cliente»), y le llegó el caso contrario: un cliente que no manda
+ * orden. Luis, 22/12: *«tiene que ser opcional… le anda obligando el sistema
+ * que tenga»*. Si se escribe, sale impresa; si no, el papel no lleva el
+ * renglón. La base dejó de exigirla en la 211.
  */
-export function bloqueoOrdenCompra(tipo: TipoComprobante, ordenCompra: string | null | undefined): Bloqueo[] {
-  if (tipo !== "factura" || ordenCompra?.trim()) return [];
-  return [
-    {
-      campo: "ordenCompra",
-      mensaje: "Falta la orden de compra del cliente: sale impresa en la factura y es obligatoria.",
-    },
-  ];
-}
 
 /**
  * La orden de compra que se PROPONE al facturar: la de las guías que amparan

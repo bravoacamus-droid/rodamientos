@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   DOC_SUNAT,
   aplicaDetraccion,
-  bloqueoOrdenCompra,
   bloqueosEmision,
   conSusPiezas,
   cuadreConGuias,
@@ -100,22 +99,12 @@ describe("tipoSugerido", () => {
   });
 });
 
-describe("la orden de compra del cliente en la factura (Willy, 30/11)", () => {
+describe("la orden de compra del cliente que se propone en la factura", () => {
   const guia = (id: string, fecha: string, oc: string | null) => ({
     id,
     numero: `T002-${id}`,
     fecha,
     orden_compra_cliente: oc,
-  });
-
-  it("la factura la exige, y unos espacios no valen", () => {
-    expect(bloqueoOrdenCompra("factura", null)[0]!.campo).toBe("ordenCompra");
-    expect(bloqueoOrdenCompra("factura", "   ")).toHaveLength(1);
-    expect(bloqueoOrdenCompra("factura", "345")).toEqual([]);
-  });
-
-  it("la boleta no", () => {
-    expect(bloqueoOrdenCompra("boleta", null)).toEqual([]);
   });
 
   it("propone la de la guía marcada, antes que la de la cotización", () => {

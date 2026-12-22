@@ -9,7 +9,6 @@ import type { Json } from "@rodatech/db/tipos";
 
 import { cotizacionParaFacturar, serieFacturaPredeterminada } from "../api/consultas";
 import {
-  bloqueoOrdenCompra,
   bloqueosEmision,
   conSusPiezas,
   cuadreConGuias,
@@ -221,12 +220,8 @@ export async function emitirComprobante(
 
   const cot = cotizacion.datos;
 
-  // La O/C del cliente es obligatoria en la factura desde el 30/11 (Willy);
-  // en la guía pasó a ser opcional.
-  const bloqueos = [
-    ...bloqueosEmision(cot, datos.tipo),
-    ...bloqueoOrdenCompra(datos.tipo, datos.orden_compra_cliente),
-  ];
+  // La O/C del cliente es opcional, en la guía y en la factura (22/12).
+  const bloqueos = bloqueosEmision(cot, datos.tipo);
   if (bloqueos.length > 0) {
     return {
       ok: false,
