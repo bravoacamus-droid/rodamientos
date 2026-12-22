@@ -295,7 +295,13 @@ export default async function PaginaEditarCotizacion({
         cotizaciones: 0,
         ultima_cotizacion: null,
       }}
-        editando={{ id: cabecera.id, numero: cabecera.numero, estado }}
+        editando={{
+          id: cabecera.id,
+          numero: cabecera.numero,
+          estado,
+          moneda: cabecera.moneda === "PEN" ? "PEN" : "USD",
+          tipoCambio: cabecera.tipo_cambio === null ? null : Number(cabecera.tipo_cambio),
+        }}
       />
     </CandadoEdicion>
   );

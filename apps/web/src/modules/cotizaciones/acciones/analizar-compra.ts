@@ -2,6 +2,7 @@
 
 import { clienteServidor, perfilActual } from "@rodatech/db/servidor";
 import { sinPermiso } from "@/lib/permisos";
+import { consultarTipoCambio } from "@/lib/tipo-cambio";
 
 import { historialDeProducto, referenciasDeProductos, type HistorialProducto, type Referencias } from "@/modules/compras/api/hoja-precios";
 
@@ -19,7 +20,11 @@ export interface DatosParaAnalizar {
   /** Los que ya se lo vendieron, con su último costo: se añaden con un clic. */
   sugeridos: { id: string; nombre: string; ultimoCostoUsd: number | null; ultimaCompra: string | null }[];
   historial: HistorialProducto;
-  /** El último tipo de cambio que se usó, para no escribirlo cada vez. */
+  /**
+   * El tipo de cambio para pasar a dólares un precio en soles: el de SUNAT de
+   * hoy (Luis, 22/12: «convertir con el precio de SUNAT»). Si SUNAT no
+   * contesta, el último que se usó en una compra en soles, como antes.
+   */
   tipoCambio: number | null;
 }
 
@@ -38,7 +43,7 @@ export async function datosParaAnalizar(
 
   try {
     const supabase = await clienteServidor();
-    const [refs, historial, conocidos, tc] = await Promise.all([
+    const [refs, historial, conocidos, tc, sunat] = await Promise.all([
       referenciasDeProductos([productoId]),
       historialDeProducto(productoId),
       supabase
@@ -54,6 +59,7 @@ export async function datosParaAnalizar(
         .not("tipo_cambio", "is", null)
         .order("fecha", { ascending: false })
         .limit(1),
+      consultarTipoCambio(),
     ]);
     if (!historial.ok) return historial;
     if (conocidos.error) return { ok: false, error: conocidos.error.message };
@@ -72,7 +78,7 @@ export async function datosParaAnalizar(
       }))
       .sort((a, b) => ((a.ultimaCompra ?? "") < (b.ultimaCompra ?? "") ? 1 : -1));
 
-    const ultimoTc = Number((tc.data ?? [])[0]?.tipo_cambio);
+    const ultimoTc = sunat.ok && sunat.venta > 0 ? sunat.venta : Number((tc.data ?? [])[0]?.tipo_cambio);
 
     return {
       ok: true,

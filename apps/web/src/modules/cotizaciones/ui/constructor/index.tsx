@@ -40,6 +40,7 @@ import { BuscadorLineas } from "./buscador";
 import { BuscadorClientes } from "./buscador-clientes";
 import { SelectorContacto } from "./selector-contacto";
 import { FilaLinea, TarjetaLinea } from "./linea";
+import { AnalisisDeLaCotizacion } from "./analizar-compra";
 import { ResumenConstructor } from "./resumen";
 import { NoRegistrado } from "./no-registrado";
 import { History, Plus } from "lucide-react";
@@ -109,7 +110,14 @@ export function Constructor({
    *
    * `null` = alta.
    */
-  editando?: { id: string; numero: string; estado: EstadoConstructor } | null;
+  editando?: {
+    id: string;
+    numero: string;
+    estado: EstadoConstructor;
+    /** En qué se vende (116): el análisis de compra arranca en esa moneda (22/12). */
+    moneda?: "USD" | "PEN";
+    tipoCambio?: number | null;
+  } | null;
 }) {
   const router = useRouter();
   const [estado, despachar] = useReducer(
@@ -272,7 +280,23 @@ export function Constructor({
     };
   }, [idsProductos]);
 
+  /*
+    Lo que la ventana del análisis necesita saber de toda la cotización
+    (22/12): su moneda, su cambio y lo que ya dijo cada proveedor en las otras
+    líneas. Una cotización nueva va en dólares hasta que se elija otra cosa en
+    su ficha, que es donde se elige la moneda (116).
+  */
+  const analisis = useMemo(
+    () => ({
+      proveedores: estado.lineas.flatMap((l) => l.proveedores),
+      moneda: editando?.moneda ?? ("USD" as const),
+      tipoCambio: editando?.tipoCambio ?? null,
+    }),
+    [estado.lineas, editando?.moneda, editando?.tipoCambio],
+  );
+
   return (
+    <AnalisisDeLaCotizacion.Provider value={analisis}>
     <form
       id="form-cotizacion"
       action={guardar}
@@ -954,5 +978,6 @@ export function Constructor({
         />
       ) : null}
     </form>
+    </AnalisisDeLaCotizacion.Provider>
   );
 }

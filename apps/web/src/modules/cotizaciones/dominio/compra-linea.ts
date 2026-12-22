@@ -38,6 +38,42 @@ export function costoUsd(p: ProveedorLinea): number | null {
   return aUsdSinIgv(p.precio, p.moneda, p.tipoCambio, p.incluyeIgv);
 }
 
+/** En qué moneda dio su precio un proveedor: lo que se elige en «Moneda». */
+export interface MonedaDePrecio {
+  moneda: Moneda;
+  incluyeIgv: boolean;
+}
+
+/**
+ * En qué moneda arranca un proveedor recién añadido al análisis (22/12).
+ *
+ * Antes arrancaba SIEMPRE en «$ sin IGV». En la CT02-001375 Willy puso tres
+ * líneas de GALLEGOS en soles y se le escapó la cuarta en dólares: S/ 20 se
+ * guardó como $20, la línea salió con pérdida y, al mezclar monedas, la orden
+ * de compra salió en dólares a un proveedor que cotizó en soles.
+ *
+ * Luis, 22/12, la regla: *«si yo hice mi cotización en soles, mi análisis de
+ * compra tiene que ser en soles; si es dólares, pues en dólares; lo más seguro
+ * que también sea mixta, pero ya sería convertir con el precio de SUNAT»*.
+ *
+ * Por orden:
+ *  1. Ese proveedor en ESTA cotización: si ya dio precio en soles en otra
+ *     línea, lo va a dar en soles en esta (lo que pasó en la CT02-001375).
+ *  2. La moneda de la cotización, sin IGV.
+ * Se puede cambiar fila por fila: lo mixto se convierte con el cambio SUNAT.
+ *
+ * `enEstaCotizacion` va en el orden en que se pusieron: lo último, al final.
+ */
+export function monedaParaNuevo(
+  proveedorId: string,
+  enEstaCotizacion: readonly Pick<ProveedorLinea, "proveedorId" | "moneda" | "incluyeIgv">[],
+  monedaCotizacion: Moneda = "USD",
+): MonedaDePrecio {
+  const deEl = [...enEstaCotizacion].reverse().find((p) => p.proveedorId === proveedorId);
+  if (deEl) return { moneda: deEl.moneda, incluyeIgv: deEl.incluyeIgv };
+  return { moneda: monedaCotizacion, incluyeIgv: false };
+}
+
 export interface ResumenCompra {
   /** Cuántas se compran en total (las de cantidad > 0). */
   compradas: number;

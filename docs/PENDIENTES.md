@@ -9820,3 +9820,16 @@ Luis, 22/12: *«la orden de compra del cliente, se ponga en guía o en la factur
 - **Quitada en las tres:** la pantalla (sin asterisco, «(opcional)», sin renglón en la lista «Listo / Falta» ni caja roja), la Server Action (`bloqueoOrdenCompra` borrada) y la base (211 quita el bloque de la 206 de `emitir_comprobante` viva; su centinela ejecuta la función con una guía falsa y comprueba que una factura sin orden ya pasa de largo, sin mover correlativos).
 - **Si se escribe, sale impresa**; si no, la factura no lleva el renglón (`papel.ts` ya lo pintaba solo con valor). La propuesta desde la guía o la cotización sigue igual.
 - En la guía ya era opcional desde la 206.
+
+## §DQ · 22/12 — El análisis de compra arranca en la moneda de la cotización
+
+Willy, 22/12, con la CT02-001375 (GALLEGOS): tres líneas del análisis en S/ y la cuarta se le quedó en «$ sin IGV», que era con lo que arrancaba SIEMPRE cada proveedor. S/ 20 se guardó como $20 (la línea quedó vendiendo a $9.97 con costo $20) y, con monedas mezcladas, la OC02-00095 salió en dólares a un proveedor que cotizó en soles. Que la orden salga en soles cuando todo lo del proveedor es en soles **ya existía** (`proponerOrdenes`, 09/10); lo que falló fue la mezcla.
+
+Luis, 22/12: *«si yo hice mi cotización en soles, mi análisis de compra tiene que ser en soles; si es dólares, pues en dólares; lo más seguro que también sea mixta, pero ya sería convertir con el precio de SUNAT»*.
+
+- **`monedaParaNuevo`** (dominio, con tests): un proveedor nuevo arranca en la moneda que ya usó en OTRA línea de esta cotización; si no está, en la moneda de la cotización, sin IGV. Se cambia fila por fila (mixta).
+- La ventana lo sabe por contexto (`AnalisisDeLaCotizacion`, lo da el constructor; editar le pasa moneda y cambio). Un precio ya conocido (pagado/cotizado antes) entra en dólares, que es como está guardado.
+- **Tipo de cambio por defecto:** el de la cotización si es en soles (el del día que se cotizó, 119); si no, el **SUNAT de hoy** (`consultarTipoCambio`, con caché del día). Antes era el de la última compra en soles.
+- **Visto en pantalla** en la CT02-001392 (borrador en soles): GALLEGOS arranca en «S/ sin IGV» con T.C. 3.478. Sin guardar nada.
+- **Límite:** una cotización NUEVA va en dólares hasta que se elige soles en su ficha (116), así que su primer análisis arranca en dólares. Y la ventana sigue pidiendo el precio de venta en dólares también en una cotización en soles (los importes se guardan en dólares desde la 116).
+- **Datos sin tocar:** la 4.ª línea de la CT02-001375 sigue como $20 y la OC02-00095 en dólares; la corrige Willy (línea a S/, anular la OC y volver a generarla).

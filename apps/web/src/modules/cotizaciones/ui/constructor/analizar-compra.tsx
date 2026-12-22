@@ -28,9 +28,11 @@ import {
   cantidadParaElSiguiente,
   costoUsd,
   margenSobreCosto,
+  monedaParaNuevo,
   precioConMargen,
   resumirCompra,
   resumirConAlmacen,
+  type Moneda,
   type ProveedorLinea,
 } from "../../dominio/compra-linea";
 import type { Accion, LineaConstructor } from "../../dominio/constructor";
@@ -46,6 +48,24 @@ const numero = (v: string): number | null => {
   const n = Number(v.replace(",", "."));
   return v.trim() === "" || !Number.isFinite(n) ? null : n;
 };
+
+/**
+ * Lo que el análisis de UNA línea necesita saber de la cotización entera
+ * (22/12): en qué moneda se vende, a qué cambio, y qué dijo ya cada proveedor
+ * en las otras líneas. Va por contexto porque la ventana cuelga de cada línea
+ * y la cotización es del constructor. Fuera de él vale lo de siempre.
+ */
+export interface CotizacionDelAnalisis {
+  proveedores: readonly ProveedorLinea[];
+  moneda: Moneda;
+  /** El cambio de la cotización en soles (el del día que se cotizó, 119). */
+  tipoCambio: number | null;
+}
+export const AnalisisDeLaCotizacion = React.createContext<CotizacionDelAnalisis>({
+  proveedores: [],
+  moneda: "USD",
+  tipoCambio: null,
+});
 
 /**
  * «Analizar precio de compra» de una línea (09/10).
@@ -71,6 +91,7 @@ export function AnalizarCompra({
   /** «Este producto está en otras cotizaciones · Ver» (09/10). */
   otros?: React.ReactNode;
 }) {
+  const cotizacion = React.useContext(AnalisisDeLaCotizacion);
   const [filas, setFilas] = React.useState<ProveedorLinea[]>(linea.proveedores);
   const [precioVenta, setPrecioVenta] = React.useState(String(linea.valorUnitario || ""));
   const [datos, setDatos] = React.useState<DatosParaAnalizar | null>(null);
@@ -163,25 +184,38 @@ export function AnalizarCompra({
   const ganancia = costoLinea === null ? null : venta - costoLinea;
   const yaEstan = new Set(filas.map((f) => f.proveedorId));
 
+  /*
+    Para pasar soles a dólares: el cambio de la cotización si es en soles (el
+    del día que se cotizó, con el que se convierte la venta) y si no, el de
+    SUNAT de hoy. Luis, 22/12: «convertir con el precio de SUNAT».
+  */
+  const cambioSugerido = (cotizacion.moneda === "PEN" ? cotizacion.tipoCambio : null) ?? datos?.tipoCambio ?? null;
   const anadir = (p: { id: string; nombre: string; precio?: number | null }) =>
-    setFilas((fs) =>
-      fs.some((f) => f.proveedorId === p.id)
-        ? fs
-        : [
-            ...fs,
-            {
-              proveedorId: p.id,
-              nombre: p.nombre,
-              // Lo que falta: con 8 de 10 puestos, el segundo nace con 2.
-              cantidad: cantidadParaElSiguiente(aComprar, fs),
-              precio: p.precio ?? null,
-              moneda: "USD",
-              incluyeIgv: false,
-              tipoCambio: datos?.tipoCambio ?? null,
-              fecha: null,
-            },
-          ],
-    );
+    setFilas((fs) => {
+      if (fs.some((f) => f.proveedorId === p.id)) return fs;
+      // Arranca en la moneda de la cotización, o en la que ya usó este
+      // proveedor en otra línea (22/12): antes, siempre en dólares. Un precio
+      // que ya se sabía (lo pagado, lo cotizado) viene en dólares sin IGV, y
+      // así entra: leerlo como soles lo dividiría por el cambio.
+      const { moneda, incluyeIgv } =
+        p.precio != null
+          ? { moneda: "USD" as const, incluyeIgv: false }
+          : monedaParaNuevo(p.id, [...cotizacion.proveedores, ...fs], cotizacion.moneda);
+      return [
+        ...fs,
+        {
+          proveedorId: p.id,
+          nombre: p.nombre,
+          // Lo que falta: con 8 de 10 puestos, el segundo nace con 2.
+          cantidad: cantidadParaElSiguiente(aComprar, fs),
+          precio: p.precio ?? null,
+          moneda,
+          incluyeIgv,
+          tipoCambio: cambioSugerido,
+          fecha: null,
+        },
+      ];
+    });
   const cambiar = (id: string, cambios: Partial<ProveedorLinea>) =>
     setFilas((fs) =>
       fs.map((f) =>
@@ -430,7 +464,7 @@ export function AnalizarCompra({
                             cambiar(f.proveedorId, {
                               moneda: v.startsWith("PEN") ? "PEN" : "USD",
                               incluyeIgv: v.endsWith("+"),
-                              tipoCambio: v.startsWith("PEN") ? (f.tipoCambio ?? datos?.tipoCambio ?? null) : f.tipoCambio,
+                              tipoCambio: v.startsWith("PEN") ? (f.tipoCambio ?? cambioSugerido) : f.tipoCambio,
                             });
                           }}
                         >

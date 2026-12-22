@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   cantidadParaElSiguiente,
   margenSobreCosto,
+  monedaParaNuevo,
   precioConMargen,
   proponerOrdenes,
   proponerPendientes,
@@ -186,5 +187,31 @@ describe("lo que pone el almacén (210, CT02-001372)", () => {
     const r = resumirConAlmacen(6, [], { stock: 4, costo: 157 });
     expect(r.costo).toBeNull();
     expect(r.delAlmacen).toBe(0);
+  });
+});
+
+describe("la moneda con la que arranca un proveedor nuevo (22/12)", () => {
+  const fila = (proveedorId: string, moneda: "USD" | "PEN", incluyeIgv = false) => ({ proveedorId, moneda, incluyeIgv });
+
+  it("sin nada que mirar, en dólares sin IGV, como antes", () => {
+    expect(monedaParaNuevo("g", [])).toEqual({ moneda: "USD", incluyeIgv: false });
+  });
+
+  it("la CT02-001375: GALLEGOS ya cotizó en soles en esta cotización, la cuarta también", () => {
+    const antes = [fila("g", "PEN"), fila("g", "PEN"), fila("otro", "USD")];
+    expect(monedaParaNuevo("g", antes)).toEqual({ moneda: "PEN", incluyeIgv: false });
+  });
+
+  it("manda lo último que dijo ese proveedor en esta cotización", () => {
+    expect(monedaParaNuevo("g", [fila("g", "USD"), fila("g", "PEN", true)])).toEqual({ moneda: "PEN", incluyeIgv: true });
+  });
+
+  it("si aquí no está, la moneda de la cotización", () => {
+    expect(monedaParaNuevo("g", [fila("otro", "USD")], "PEN")).toEqual({ moneda: "PEN", incluyeIgv: false });
+    expect(monedaParaNuevo("g", [fila("otro", "PEN")], "USD")).toEqual({ moneda: "USD", incluyeIgv: false });
+  });
+
+  it("lo que ya dijo el proveedor manda sobre la moneda de la cotización (mixta)", () => {
+    expect(monedaParaNuevo("g", [fila("g", "PEN")], "USD")).toEqual({ moneda: "PEN", incluyeIgv: false });
   });
 });
