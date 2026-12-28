@@ -9843,3 +9843,13 @@ Línea Pet Perú rechazó la **F002-624** (emitida el 21/12, aceptada por SUNAT)
 - **La orden admite hasta 20 caracteres** en la factura (pantalla y Server Action): es lo que admite SUNAT. La más larga guardada hasta hoy tiene 10.
 - **Lo emitido antes no cambia**: un XML aceptado ya no se toca. La F002-624 se corrige como pide Línea Pet (nota de crédito + factura nueva). Ojo: una nota de crédito **no libera la guía** (sigue «facturada»), así que la factura nueva no la puede volver a elegir; la baja sí la libera, y el 28/12 es el último día de baja de la 624.
 - Pendiente: la «Guía de Facturación - Perú - GPPET.pdf» que adjuntó Línea Pet, para ver si piden algo más.
+
+## §DS · 28/12 — La nota de crédito que anula una factura libera su guía (212)
+
+Lo que dejó apuntado §DR: para hacer lo que pide Línea Pet con la F002-624 (nota de crédito + factura nueva) faltaba el camino. Luis, 28/12: *«sube y haz que libere la guía»*.
+
+- **La pieza estaba a medias:** la baja (`anular_comprobante`, 157) ya soltaba la guía y devolvía lo atendido a la cotización; la nota de crédito no hacía ninguna de las dos. La T002-00000619 seguía «facturada» y la CT02-001396 «atendida», así que la factura nueva no tenía guía que declarar ni líneas que facturar. Y pasado el plazo de la baja (7 días), la nota es el único camino.
+- **212 APLICADA:** `anulada_con_nota(comprobantes)` —campo calculado que PostgREST sirve como columna— dice si a una factura la anuló una nota **01 o 02** vigente (la 06, devolución total, no: la mercadería volvió). `guia_esta_facturada` ya no cuenta esa factura. El disparador `trg_nota_de_anulacion` devuelve lo atendido al nacer la nota (`devolver_atencion_de_cotizacion`, el mismo bloque de la 157) y lo retoma si la nota se anula; si la guía ya ampara otra factura, **no deja anular la nota** («su factura ya se volvió a emitir como …»).
+- **Pantallas:** las dos consultas de guías por facturar (`cotizacionParaFacturar` y la del «+») y la ficha de la guía leen `anulada_con_nota`; la ficha elige la factura que sigue amparando la guía cuando hay dos.
+- **Probado con los datos reales de la 624, deshecho al final** (un bloque que sale por excepción): la nota FC02-00000005 por 3,940.44 suelta la guía y reabre la cotización; la factura nueva F002-00000627 con la orden 240035 y la T002-00000619 se emite y vuelve a cerrar todo; anular la nota después se rechaza. Comprobado que no quedó nada (4 notas, última F002 la 626, cotización «atendida»). El campo calculado responde también para un usuario que no es gerencia.
+- **Sin ver en pantalla.** La factura anulada con nota sigue en cobranzas y reportes como siempre (la nota la deja en cero).

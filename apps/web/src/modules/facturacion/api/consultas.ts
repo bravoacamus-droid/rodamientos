@@ -557,14 +557,22 @@ interface GuiaDeCotizacion {
   fecha_emision: string;
   estado: string;
   orden_compra_cliente?: string | null;
-  comprobante_guias?: { comprobantes: { estado: string; tipo: string } | null }[] | null;
+  comprobante_guias?: { comprobantes: { estado: string; tipo: string; anulada_con_nota?: boolean | null } | null }[] | null;
   guia_items?: { cotizacion_item_id: string | null; producto_id: string; cantidad: number }[] | null;
 }
 
-/** Ya ampara una factura o boleta viva: no se vuelve a ofrecer (revisión del 15/10). */
+/**
+ * Ya ampara una factura o boleta viva: no se vuelve a ofrecer (revisión del 15/10).
+ * La que anuló una nota de crédito (01/02) ya no la ampara (212): es la misma
+ * regla que `guia_esta_facturada` en la base.
+ */
 const yaFacturada = (g: GuiaDeCotizacion) =>
   (g.comprobante_guias ?? []).some(
-    (x) => x.comprobantes && x.comprobantes.estado !== "anulado" && (x.comprobantes.tipo === "factura" || x.comprobantes.tipo === "boleta"),
+    (x) =>
+      x.comprobantes &&
+      x.comprobantes.estado !== "anulado" &&
+      !x.comprobantes.anulada_con_nota &&
+      (x.comprobantes.tipo === "factura" || x.comprobantes.tipo === "boleta"),
   );
 
 /**
@@ -593,7 +601,7 @@ export async function cotizacionParaFacturar(
            valor_unitario, descuento_pct, importe, medida_largo, medida_unidad
          ),
          guias_remision(id, numero, fecha_emision, estado, orden_compra_cliente,
-           comprobante_guias(comprobantes(estado, tipo)),
+           comprobante_guias(comprobantes(estado, tipo, anulada_con_nota)),
            guia_items(cotizacion_item_id, producto_id, cantidad))`,
       )
       .eq("id", id)
@@ -1043,22 +1051,23 @@ export async function guiasDelCliente(
     const [{ data: viejas }, { data: nuevas }] = await Promise.all([
       supabase
         .from("comprobantes")
-        .select("guia_id")
+        .select("guia_id, anulada_con_nota")
         .in("guia_id", ids)
         .neq("estado", "anulado"),
       supabase
         .from("comprobante_guias")
-        .select("guia_id, comprobantes!inner(estado)")
+        .select("guia_id, comprobantes!inner(estado, anulada_con_nota)")
         .in("guia_id", ids)
         .neq("comprobantes.estado", "anulado"),
     ]);
 
+    // La anulada con nota de crédito (212) ya no ampara su guía.
     const facturadas = new Set<string>();
-    for (const c of (viejas ?? []) as { guia_id: string | null }[]) {
-      if (c.guia_id) facturadas.add(String(c.guia_id));
+    for (const c of (viejas ?? []) as { guia_id: string | null; anulada_con_nota: boolean | null }[]) {
+      if (c.guia_id && !c.anulada_con_nota) facturadas.add(String(c.guia_id));
     }
-    for (const c of (nuevas ?? []) as { guia_id: string }[]) {
-      facturadas.add(String(c.guia_id));
+    for (const c of (nuevas ?? []) as unknown as { guia_id: string; comprobantes: { anulada_con_nota: boolean | null } | null }[]) {
+      if (!c.comprobantes?.anulada_con_nota) facturadas.add(String(c.guia_id));
     }
 
     return {

@@ -302,12 +302,19 @@ export async function detalleGuia(
     // apunta a `guias_remision`, no al revés, y anidarlo desde aquí obliga a
     // desambiguar la relación por ahorrar una consulta que casi siempre
     // devuelve una fila o ninguna.
-    const { data: comp } = await supabase
+    //
+    // Puede haber dos: la que anuló una nota de crédito y la que la volvió a
+    // emitir (212, Línea Pet 28/12). Manda la que sigue amparando la guía.
+    const { data: comps } = await supabase
       .from("comprobantes")
-      .select("id, numero")
+      .select("id, numero, anulada_con_nota")
       .eq("guia_id", id)
       .neq("estado", "anulado")
-      .maybeSingle();
+      .order("fecha_emision", { ascending: false });
+    const comp =
+      ((comps ?? []) as { id: string; numero: string; anulada_con_nota: boolean | null }[]).find(
+        (c) => !c.anulada_con_nota,
+      ) ?? null;
 
     const lineas: LineaGuia[] = (g.guia_items ?? [])
       .slice()
