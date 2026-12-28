@@ -107,6 +107,27 @@ export function generarFacturaXml(doc: Comprobante): string {
         $: montoEnLetras(totales.total, moneda === "PEN" ? "SOLES" : moneda),
       },
       "cbc:DocumentCurrencyCode": moneda,
+      // La orden del cliente y las guías, entre la moneda y la firma: es el
+      // orden del XSD (guía UBL 2.1 de SUNAT, ejemplo de la factura con
+      // percepción). Solo si existen: un nodo vacío lo rechaza el XSD.
+      ...(doc.ordenCompra?.trim() ? { "cac:OrderReference": { "cbc:ID": doc.ordenCompra.trim() } } : {}),
+      ...(doc.guias && doc.guias.length > 0
+        ? {
+            "cac:DespatchDocumentReference": doc.guias.map((g) => ({
+              "cbc:ID": g,
+              "cbc:DocumentTypeCode": {
+                "@listAgencyName": "PE:SUNAT",
+                // «Tipo de Documento», como el InvoiceTypeCode. Los dos nombres
+                // que trae la guía UBL de SUNAT dieron la observación 4252 en
+                // beta (28/12).
+                "@listName": "Tipo de Documento",
+                "@listURI": CAT01_URI,
+                // 09 = guía de remisión remitente (catálogo 01).
+                "#": "09",
+              },
+            })),
+          }
+        : {}),
       "cac:Signature": bloqueFirma(emisor.ruc, emisor.razonSocial),
       "cac:AccountingSupplierParty": bloqueEmisor(emisor),
       "cac:AccountingCustomerParty": bloqueReceptor(receptor),

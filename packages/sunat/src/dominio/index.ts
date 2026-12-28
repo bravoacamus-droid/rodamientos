@@ -112,6 +112,18 @@ export interface Comprobante {
   tasaIgv: number;
   /** Forma de pago. Si no se manda, se declara al contado. */
   formaPago?: FormaPagoComprobante;
+  /**
+   * La orden de compra del cliente, hasta 20 caracteres (an..20 en la guía
+   * UBL 2.1 de SUNAT). Va en `cac:OrderReference`.
+   *
+   * Para SUNAT es opcional; para algunos clientes no. Línea Pet rechazó la
+   * F002-624 (27/12) «por no referenciar la orden de compra en el xml»: la
+   * orden 240035 salía impresa y no viajaba en el XML, porque sus sistemas
+   * leen el XML y no el papel.
+   */
+  ordenCompra?: string;
+  /** Números de las guías de remisión que ampara (T002-00000619). Van en `cac:DespatchDocumentReference`. */
+  guias?: string[];
 }
 
 /** Referencia al documento que una nota afecta. */

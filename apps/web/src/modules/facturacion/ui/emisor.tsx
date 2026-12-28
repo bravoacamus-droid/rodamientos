@@ -742,13 +742,13 @@ export function EmisorComprobante({
                 onChange={(e) => setOrdenCompra(e.target.value)}
                 placeholder={cot ? "Escribe el número de la orden" : "Elige primero la cotización"}
                 disabled={!cot}
-                maxLength={60}
+                maxLength={20}
                 aria-describedby="fac-oc-ayuda"
               />
               <span id="fac-oc-ayuda" className="text-sm text-[var(--fg-muted)]">
                 {ordenVieneDe
-                  ? `Viene de ${ordenVieneDe}; sale impresa en la factura.`
-                  : "Si el cliente la mandó, sale impresa en la factura. Si no, déjala vacía."}
+                  ? `Viene de ${ordenVieneDe}; sale impresa y va en la factura electrónica.`
+                  : "Si el cliente la mandó, sale impresa y va en la factura electrónica. Si no, déjala vacía."}
               </span>
             </label>
             </div>

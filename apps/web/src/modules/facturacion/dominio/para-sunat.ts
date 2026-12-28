@@ -98,6 +98,13 @@ export function comprobanteParaSunat(c: ComprobanteDetalle, empresa: EmisorSunat
     // rechazó todas las facturas el 23/10 (3103). Las cuentas de arriba sí
     // usan la fracción.
     tasaIgv: tasaIgv * 100,
+    // Dentro del XML y no solo en el papel: Línea Pet rechazó la F002-624
+    // (27/12) porque su sistema busca la orden en el XML.
+    ordenCompra: c.orden_compra_cliente?.trim() || undefined,
+    guias: (c.guia_numero ?? "")
+      .split(",")
+      .map((g) => g.trim())
+      .filter(Boolean),
     formaPago: alCredito
       ? {
           tipo: "credito",

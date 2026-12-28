@@ -135,7 +135,13 @@ const esquema = z.object({
    * números significativos, los últimos, el 345 nada más»*. Validar un formato
    * sería inventarse una regla que el cliente no sigue.
    */
-  orden_compra_cliente: z.string().trim().max(60).nullable(),
+  // Hasta 20: es lo que admite SUNAT en el XML (an..20), y desde el 28/12 la
+  // orden viaja en el XML, no solo en el papel.
+  orden_compra_cliente: z
+    .string()
+    .trim()
+    .max(20, "La orden de compra admite hasta 20 caracteres: es lo que acepta SUNAT.")
+    .nullable(),
   /**
    * ¿El documento impreso lleva al pie las cuentas para pagar?
    *

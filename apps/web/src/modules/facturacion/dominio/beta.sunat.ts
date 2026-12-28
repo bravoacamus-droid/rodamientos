@@ -167,6 +167,10 @@ describe("SUNAT beta", () => {
   const facturaContado = detalle({
     correlativo: BASE,
     lineas: [linea("6205-2RSH", 10, 3.5), linea("6305-2Z", 4, 7.25, 5)],
+    // Con la orden del cliente y la guía dentro del XML (28/12, Línea Pet
+    // rechazó la F002-624 por no llevarla).
+    orden_compra_cliente: "240035",
+    guia_numero: "T001-00000001",
   });
 
   it("factura en dólares al contado", async () => {
