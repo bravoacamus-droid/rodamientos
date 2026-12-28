@@ -43,8 +43,16 @@ export function EmitirGuia({ guia }: { guia: GuiaDetalle }) {
   const [abierto, setAbierto] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [enviando, enviar] = React.useTransition();
+  /*
+    Sin orden de compra del cliente, pregunta antes de emitir, igual que la
+    factura (Luis, 28/12: *«pon el aviso también en la orden de compra de la
+    guía»*). Sigue siendo opcional (206): pregunta, no bloquea.
+  */
+  const [preguntaSinOrden, setPreguntaSinOrden] = React.useState(false);
 
   if (guia.estado !== "borrador") return null;
+
+  const sinOrden = !guia.orden_compra_cliente?.trim();
 
   const falta = faltaParaEmitir(guia);
   const transporte =
@@ -85,7 +93,10 @@ export function EmitirGuia({ guia }: { guia: GuiaDetalle }) {
       open={abierto}
       onOpenChange={(v) => {
         setAbierto(v);
-        if (!v) setError(null);
+        if (!v) {
+          setError(null);
+          setPreguntaSinOrden(false);
+        }
       }}
     >
       {/* La acción principal de un borrador (27/11): sólida, con icono y en
@@ -106,12 +117,12 @@ export function EmitirGuia({ guia }: { guia: GuiaDetalle }) {
         </DialogHeader>
         <DialogBody>
           <ul className="flex flex-col divide-y divide-[var(--border-soft)]">
-            {/* Opcional desde el 30/11 (Willy): no es algo que falte, así
-                que sin ella no sale el aviso ámbar; se dice cuándo se pide. */}
+            {/* Opcional desde el 30/11 (Willy). Desde el 28/12 sale en ámbar
+                si falta: algunos clientes la exigen (Línea Pet, F002-624). */}
             <Fila
-              ok
+              ok={!sinOrden}
               etiqueta="Orden de compra del cliente"
-              valor={guia.orden_compra_cliente?.trim() || "sin orden (opcional; se pide al facturar)"}
+              valor={guia.orden_compra_cliente?.trim() || "sin orden (es opcional, pero algunos clientes la exigen)"}
             />
             <Fila
               ok={!falta.some((f) => /RUC|DNI|vehículo/.test(f))}
@@ -160,12 +171,35 @@ export function EmitirGuia({ guia }: { guia: GuiaDetalle }) {
             </p>
           ) : null}
         </DialogBody>
+        {preguntaSinOrden ? (
+          <p
+            role="alert"
+            className="flex items-start gap-2 border-t border-[var(--border)] px-4 pt-3 text-base font-medium text-[var(--warn)]"
+          >
+            <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+            <span>
+              Esta guía va <strong>sin orden de compra del cliente</strong>. Algunos clientes la
+              rechazan sin ella. ¿Seguro que la emites así?
+            </span>
+          </p>
+        ) : null}
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setAbierto(false)}>
-            Cancelar
-          </Button>
-          <Button type="button" onClick={confirmar} disabled={falta.length > 0 || enviando}>
-            {enviando ? "Emitiendo…" : "Emitir y sacar del almacén"}
+          {preguntaSinOrden ? (
+            <Link href={`/guias/${guia.id}/editar`} className={cn(buttonVariants({ variant: "outline" }))}>
+              <Pencil aria-hidden="true" />
+              No, poner la orden
+            </Link>
+          ) : (
+            <Button type="button" variant="outline" onClick={() => setAbierto(false)}>
+              Cancelar
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={sinOrden && !preguntaSinOrden ? () => setPreguntaSinOrden(true) : confirmar}
+            disabled={falta.length > 0 || enviando}
+          >
+            {enviando ? "Emitiendo…" : preguntaSinOrden ? "Sí, emitir sin orden" : "Emitir y sacar del almacén"}
           </Button>
         </DialogFooter>
       </DialogContent>
