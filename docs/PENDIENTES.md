@@ -9853,3 +9853,12 @@ Lo que dejó apuntado §DR: para hacer lo que pide Línea Pet con la F002-624 (n
 - **Pantallas:** las dos consultas de guías por facturar (`cotizacionParaFacturar` y la del «+») y la ficha de la guía leen `anulada_con_nota`; la ficha elige la factura que sigue amparando la guía cuando hay dos.
 - **Probado con los datos reales de la 624, deshecho al final** (un bloque que sale por excepción): la nota FC02-00000005 por 3,940.44 suelta la guía y reabre la cotización; la factura nueva F002-00000627 con la orden 240035 y la T002-00000619 se emite y vuelve a cerrar todo; anular la nota después se rechaza. Comprobado que no quedó nada (4 notas, última F002 la 626, cotización «atendida»). El campo calculado responde también para un usuario que no es gerencia.
 - **Sin ver en pantalla.** La factura anulada con nota sigue en cobranzas y reportes como siempre (la nota la deja en cero).
+
+## §DT · 28/12 — El pedido tampoco cuenta la factura anulada con nota (213)
+
+Luis, 28/12: *«solo debería entrar al pedido para facturar de nuevo ese pedido con el orden de compra del cliente»*. Con solo la 212 no habría podido: el pedido seguía contando la F002-624 como suya («facturado 54 de 54», «cobrado» con la nota dejándola en cero) y la ficha no ofrecía «Facturar» (`p.facturas.length === 0`).
+
+- **213 APLICADA:** `v_pedido_avance` cambia SOLO su expresión de «facturada» por `guia_esta_facturada(g.id)`, sobre la vista viva y conservando `security_invoker`. Su centinela comprueba que, sin notas de anulación, da lo mismo que la regla vieja (47 filas, la CT02-001396 igual antes y después).
+- **Pantallas:** las tres consultas del pedido (lista, ficha y la de Pedidos con su dinero) piden `anulada_con_nota` y dejan fuera esa factura (`facturaVigente`). La 624 deja de salir en el pedido; sigue en su ficha, con su nota.
+- **Prueba de punta a punta repetida, deshecha:** con la nota el pedido baja a facturado 0 y vuelve a 54 con la F002-00000627. Nada quedó (4 notas, última F002 la 626).
+- **Quedan con la regla vieja**, sin daño: `indicadores_guias` (el conteo del tablero) y la alerta «guía sin facturar» de `generar_alertas`. Entre la nota y la factura nueva no avisarán de la T002-619; con la factura nueva vuelven a cuadrar.

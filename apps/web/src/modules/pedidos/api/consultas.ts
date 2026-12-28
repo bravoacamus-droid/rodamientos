@@ -33,8 +33,16 @@ export interface PedidoLista {
 type ColgadoCrudo = {
   compras: { estado: string; falta_factura: boolean }[] | null;
   guias_remision: { estado: string }[] | null;
-  comprobantes: { tipo: string; estado: string; saldo: number | string }[] | null;
+  comprobantes: { tipo: string; estado: string; saldo: number | string; anulada_con_nota?: boolean | null }[] | null;
 };
+
+/**
+ * ¿Esta factura sigue siendo del pedido? La anulada en SUNAT no, y desde la
+ * 212 tampoco la que anuló una nota de crédito (01/02): el pedido vuelve a
+ * estar por facturar, que es lo que pidió Luis el 28/12 con la F002-624.
+ */
+const facturaVigente = (c: { estado: string; anulada_con_nota?: boolean | null }) =>
+  c.estado !== "anulado" && !c.anulada_con_nota;
 
 /** Lo que cuelga del pedido, como lo pide `etapaDe`. */
 function colgado(f: ColgadoCrudo, despacho: DespachoDelPedido | null = null) {
@@ -43,7 +51,7 @@ function colgado(f: ColgadoCrudo, despacho: DespachoDelPedido | null = null) {
     compras,
     guiasEmitidas: (f.guias_remision ?? []).filter((g) => g.estado === "emitida").length,
     facturas: (f.comprobantes ?? [])
-      .filter((c) => (c.tipo === "factura" || c.tipo === "boleta") && c.estado !== "anulado")
+      .filter((c) => (c.tipo === "factura" || c.tipo === "boleta") && facturaVigente(c))
       .map((c) => ({ saldo: Number(c.saldo ?? 0) })),
     despacho,
   };
@@ -92,7 +100,7 @@ export async function listarPedidos(filtro: { cotizacionId?: string } = {}): Pro
          cotizaciones(numero), clientes(razon_social),
          compras(estado, falta_factura),
          guias_remision(estado),
-         comprobantes(tipo, estado, saldo)`,
+         comprobantes(tipo, estado, saldo, anulada_con_nota)`,
       )
       .order("fecha", { ascending: false })
       .order("numero", { ascending: false })
@@ -219,7 +227,7 @@ export async function detallePedido(id: string): Promise<Resultado<PedidoDetalle
          clientes(razon_social, tipo_documento, numero_documento, direccion),
          compras(estado, falta_factura),
          guias_remision(id, numero, estado, fecha_emision),
-         comprobantes(id, numero, tipo, estado, total, saldo, moneda, pen_total)`,
+         comprobantes(id, numero, tipo, estado, total, saldo, moneda, pen_total, anulada_con_nota)`,
       )
       .eq("id", id)
       .maybeSingle();
@@ -347,7 +355,7 @@ export async function detallePedido(id: string): Promise<Resultado<PedidoDetalle
           .filter((g) => g.estado !== "anulada")
           .map((g) => ({ id: g.id, numero: g.numero ?? "(borrador)", estado: g.estado, fecha: String(g.fecha_emision) })),
         facturas: (f.comprobantes ?? [])
-          .filter((c) => c.estado !== "anulado")
+          .filter(facturaVigente)
           .map((c) => {
             const enSoles = c.moneda === "PEN" && c.pen_total != null;
             const factor = enSoles && Number(c.total) > 0 ? Number(c.pen_total) / Number(c.total) : 1;
@@ -514,7 +522,7 @@ export async function filasDePedidos(periodo: { desde?: string; hasta?: string }
          cotizaciones(numero, moneda, tipo_cambio), clientes(razon_social),
          compras(estado, falta_factura, compra_items(producto_id)),
          guias_remision(id, numero, estado),
-         comprobantes(id, numero, tipo, estado, saldo, total, moneda, pen_total, estado_sunat, fecha_vencimiento)`,
+         comprobantes(id, numero, tipo, estado, saldo, total, moneda, pen_total, estado_sunat, fecha_vencimiento, anulada_con_nota)`,
       )
       .order("fecha", { ascending: false })
       .order("numero", { ascending: false })
@@ -639,7 +647,7 @@ export async function filasDePedidos(periodo: { desde?: string; hasta?: string }
         const guias = (f.guias_remision ?? []).filter((g) => g.estado !== "anulada");
         const guia = guias.find((g) => g.estado === "emitida") ?? guias[0] ?? null;
         const facturas = (f.comprobantes ?? []).filter(
-          (c) => (c.tipo === "factura" || c.tipo === "boleta") && c.estado !== "anulado",
+          (c) => (c.tipo === "factura" || c.tipo === "boleta") && facturaVigente(c),
         );
         const despacho = avance.get(f.id) ?? null;
         const colg = {
