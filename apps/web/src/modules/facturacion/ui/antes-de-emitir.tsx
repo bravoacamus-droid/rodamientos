@@ -41,7 +41,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Eye, Plus, Save } from "lucide-react";
+import { Eye, Plus, Save, TriangleAlert } from "lucide-react";
 import {
   Button,
   campoBase,
@@ -182,7 +182,32 @@ export function AntesDeEmitir({
 }) {
   const [viendoPropio, setViendoPropio] = React.useState(false);
   const viendo = previaAbierta ?? viendoPropio;
-  const setViendo = onPrevia ?? setViendoPropio;
+  const cambiarViendo = onPrevia ?? setViendoPropio;
+
+  /*
+    Una factura SIN orden de compra del cliente pregunta antes de emitir.
+
+    Luis, 28/12, tras el rechazo de la F002-624 por Línea Pet: *«yo sé que la
+    orden de compra del cliente es opcional, pero antes de facturar le diga…
+    ¿está seguro que va a emitir una factura sin orden de compra del cliente?
+    … así no se olvida, es como una ayuda»*. Sigue siendo opcional (211): es
+    una pregunta, no un candado. Solo la factura; la boleta no lleva orden.
+  */
+  const sinOrden = tipo === "factura" && !ordenCompra.trim();
+  const [preguntaSinOrden, setPreguntaSinOrden] = React.useState(false);
+  const setViendo = (abierta: boolean) => {
+    if (!abierta) setPreguntaSinOrden(false);
+    cambiarViendo(abierta);
+  };
+  /** «No, poner la orden»: cierra la previa y deja el cursor en el campo. */
+  const ponerLaOrden = () => {
+    setViendo(false);
+    window.setTimeout(() => {
+      const campo = document.getElementById("fac-oc");
+      campo?.scrollIntoView({ block: "center" });
+      campo?.focus();
+    }, 150);
+  };
 
   /*
     Las guías que se añaden A MANO, además de las de esta cotización.
@@ -537,15 +562,32 @@ export function AntesDeEmitir({
             <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--border)] px-4 py-3">
               {emitir.motivo ? (
                 <p className="w-full text-base font-medium text-[var(--warn)] sm:mr-auto sm:w-auto">{emitir.motivo}</p>
+              ) : preguntaSinOrden ? (
+                <p
+                  role="alert"
+                  className="flex w-full items-start gap-2 text-base font-medium text-[var(--warn)] sm:mr-auto sm:w-auto sm:max-w-xl"
+                >
+                  <TriangleAlert className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+                  <span>
+                    Esta factura va <strong>sin orden de compra del cliente</strong>. Algunos clientes la
+                    rechazan sin ella. ¿Seguro que la emites así?
+                  </span>
+                </p>
               ) : (
                 <p className="w-full text-sm text-[var(--fg-muted)] sm:mr-auto sm:w-auto">
                   Al emitir se gasta el número {serie} y ya no se puede cambiar.
                 </p>
               )}
-              <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setViendo(false)}>
-                Volver a corregir
-              </Button>
-              {emitir.guardar ? (
+              {preguntaSinOrden ? (
+                <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={ponerLaOrden}>
+                  No, poner la orden
+                </Button>
+              ) : (
+                <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setViendo(false)}>
+                  Volver a corregir
+                </Button>
+              )}
+              {emitir.guardar && !preguntaSinOrden ? (
                 <Button
                   type="button"
                   variant="outline"
@@ -557,9 +599,21 @@ export function AntesDeEmitir({
                   {emitir.guardar.guardando ? "Guardando…" : "Guardar borrador"}
                 </Button>
               ) : null}
-              <Button type="submit" form={emitir.formId} disabled={!emitir.listo} className="flex-1 sm:flex-none">
-                {emitir.emitiendo ? "Emitiendo…" : `Sí, emitir ${serie}`}
-              </Button>
+              {sinOrden && !preguntaSinOrden ? (
+                // Primero pregunta; el que emite es el de abajo.
+                <Button
+                  type="button"
+                  disabled={!emitir.listo}
+                  className="flex-1 sm:flex-none"
+                  onClick={() => setPreguntaSinOrden(true)}
+                >
+                  {`Sí, emitir ${serie}`}
+                </Button>
+              ) : (
+                <Button type="submit" form={emitir.formId} disabled={!emitir.listo} className="flex-1 sm:flex-none">
+                  {emitir.emitiendo ? "Emitiendo…" : preguntaSinOrden ? "Sí, emitir sin orden" : `Sí, emitir ${serie}`}
+                </Button>
+              )}
             </div>
           ) : null}
         </DialogContent>

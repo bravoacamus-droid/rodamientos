@@ -9862,3 +9862,11 @@ Luis, 28/12: *«solo debería entrar al pedido para facturar de nuevo ese pedido
 - **Pantallas:** las tres consultas del pedido (lista, ficha y la de Pedidos con su dinero) piden `anulada_con_nota` y dejan fuera esa factura (`facturaVigente`). La 624 deja de salir en el pedido; sigue en su ficha, con su nota.
 - **Prueba de punta a punta repetida, deshecha:** con la nota el pedido baja a facturado 0 y vuelve a 54 con la F002-00000627. Nada quedó (4 notas, última F002 la 626).
 - **Quedan con la regla vieja**, sin daño: `indicadores_guias` (el conteo del tablero) y la alerta «guía sin facturar» de `generar_alertas`. Entre la nota y la factura nueva no avisarán de la T002-619; con la factura nueva vuelven a cuadrar.
+
+## §DU · 28/12 — La factura sin orden de compra pregunta antes de emitir
+
+Luis, 28/12, tras el rechazo de la F002-624: *«yo sé que la orden de compra del cliente es opcional, pero antes de guardar o facturar le diga… ¿está seguro que va a emitir una factura sin orden de compra del cliente? … así no se olvida, es como una ayuda»*.
+
+- En la previa de «Emitir» (`AntesDeEmitir`), una **factura** con la orden vacía no emite al primer «Sí, emitir F002»: el pie cambia a la pregunta, con aviso ámbar —*«Esta factura va sin orden de compra del cliente. Algunos clientes la rechazan sin ella. ¿Seguro que la emites así?»*— y dos botones: **«No, poner la orden»** (cierra la previa y deja el cursor en el campo) y **«Sí, emitir sin orden»**, que es el que emite. Sigue siendo opcional (211): pregunta, no bloquea. La boleta no pregunta.
+- Guardar borrador no pregunta: no gasta número.
+- **SIN VER en pantalla** (no entro con las cuentas reales). Typecheck, lint y tests limpios.
