@@ -1223,6 +1223,13 @@ export type Database = {
             referencedRelation: "v_trazabilidad_venta"
             referencedColumns: ["comprobante_id"]
           },
+          {
+            foreignKeyName: "comprobante_cuotas_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
+          },
         ]
       }
       comprobante_guias: {
@@ -1270,6 +1277,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_trazabilidad_venta"
             referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "comprobante_guias_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "comprobante_guias_guia_id_fkey"
@@ -1370,6 +1384,13 @@ export type Database = {
             referencedColumns: ["comprobante_id"]
           },
           {
+            foreignKeyName: "comprobante_items_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "comprobante_items_producto_id_fkey"
             columns: ["producto_id"]
             isOneToOne: false
@@ -1459,6 +1480,13 @@ export type Database = {
             isOneToOne: true
             referencedRelation: "v_trazabilidad_venta"
             referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "comprobante_retenciones_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: true
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "comprobante_retenciones_subido_por_fkey"
@@ -1770,6 +1798,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_trazabilidad_venta"
             referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "comprobantes_vendedor_id_fkey"
@@ -3144,6 +3179,13 @@ export type Database = {
             referencedColumns: ["comprobante_id"]
           },
           {
+            foreignKeyName: "gestiones_cobranza_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "gestiones_cobranza_usuario_id_fkey"
             columns: ["usuario_id"]
             isOneToOne: false
@@ -3912,6 +3954,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_trazabilidad_venta"
             referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "pagos_comprobante_id_fkey"
+            columns: ["comprobante_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pagos_cuota_id_fkey"
@@ -6296,6 +6345,85 @@ export type Database = {
         }
         ComputedFields: never
         Relationships: []
+      }
+      v_ventas_netas: {
+        Row: {
+          cliente_id: string | null
+          cobrado: number | null
+          condicion_pago: Database["public"]["Enums"]["condicion_pago"] | null
+          costo: number | null
+          cotizacion_id: string | null
+          fecha_emision: string | null
+          id: string | null
+          igv: number | null
+          pedido_id: string | null
+          referencia_id: string | null
+          saldo: number | null
+          serie: string | null
+          signo: number | null
+          tipo: Database["public"]["Enums"]["tipo_documento"] | null
+          total: number | null
+          venta: number | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "comprobantes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_resumen_clientes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "v_trazabilidad_venta"
+            referencedColumns: ["cliente_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "comprobantes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_cartera"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_retenciones"
+            referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_trazabilidad_venta"
+            referencedColumns: ["comprobante_id"]
+          },
+          {
+            foreignKeyName: "comprobantes_referencia_id_fkey"
+            columns: ["referencia_id"]
+            isOneToOne: false
+            referencedRelation: "v_ventas_netas"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Functions: {

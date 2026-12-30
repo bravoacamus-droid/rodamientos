@@ -239,7 +239,8 @@ async function Indicadores({ filtros }: { filtros: FiltrosComprobantes }) {
         {
           etiqueta: "Facturado",
           valor: formatearMoneda(d.venta),
-          detalle: `${d.documentos.toLocaleString("es-PE")} comprobantes · sin IGV · ${textoPeriodo(filtros.desde, filtros.hasta)}`,
+          // 214: neto de notas de crédito, igual que el tablero.
+          detalle: `${d.documentos.toLocaleString("es-PE")} comprobantes · sin IGV${d.notas > 0 ? ", ya restadas las notas" : ""} · ${textoPeriodo(filtros.desde, filtros.hasta)}`,
           icono: <Receipt aria-hidden="true" />,
         },
         {

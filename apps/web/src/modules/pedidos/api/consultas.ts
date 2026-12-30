@@ -213,6 +213,12 @@ export interface PedidoDetalle {
     saldo: number;
     moneda: "USD" | "PEN";
   }[];
+  /**
+   * Las que se anularon con nota de crédito 01/02 (212). No cuentan para el
+   * pedido, pero se enseñan: esconderlas dejaba sin rastro lo de la F002-624
+   * (revisión de trazabilidad, 30/12).
+   */
+  facturasAnuladas: { id: string; numero: string }[];
 }
 
 export async function detallePedido(id: string): Promise<Resultado<PedidoDetalle | null>> {
@@ -266,6 +272,7 @@ export async function detallePedido(id: string): Promise<Resultado<PedidoDetalle
             saldo: number;
             moneda: string | null;
             pen_total: number | null;
+            anulada_con_nota?: boolean | null;
           }[]
         | null;
     };
@@ -370,6 +377,9 @@ export async function detallePedido(id: string): Promise<Resultado<PedidoDetalle
               moneda: enSoles ? "PEN" : "USD",
             };
           }),
+        facturasAnuladas: (f.comprobantes ?? [])
+          .filter((c) => c.estado !== "anulado" && c.anulada_con_nota && (c.tipo === "factura" || c.tipo === "boleta"))
+          .map((c) => ({ id: c.id, numero: c.numero ?? "—" })),
       },
     };
   } catch (e) {

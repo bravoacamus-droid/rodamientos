@@ -394,12 +394,14 @@ export default async function PaginaDetalleCotizacion({
     nuevas. El paso actual es el primero que no está hecho. Una cotización
     rechazada, anulada o vencida no va por ningún paso: no se dibuja.
   */
-  const cobrado = facturas.length > 0 && facturas.every((f) => f.saldo <= 0.005);
+  // Sin las anuladas con nota (212): su saldo 0 no es un cobro.
+  const facturasVivas = facturas.filter((f) => !f.anuladaCon);
+  const cobrado = facturasVivas.length > 0 && facturasVivas.every((f) => f.saldo <= 0.005);
   const hechos: [string, boolean][] = [
     ["Cotización", confirmado],
     ["Pedido", confirmado],
     ["Guía", despacho.guias.length > 0 && !despacho.pendiente],
-    ["Factura", facturas.length > 0 && !facturable],
+    ["Factura", facturasVivas.length > 0 && !facturable],
     ["Cobro", cobrado],
   ];
   const actual = hechos.findIndex(([, h]) => !h);

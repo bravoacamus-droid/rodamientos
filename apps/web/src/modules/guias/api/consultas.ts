@@ -305,16 +305,38 @@ export async function detalleGuia(
     //
     // Puede haber dos: la que anuló una nota de crédito y la que la volvió a
     // emitir (212, Línea Pet 28/12). Manda la que sigue amparando la guía.
-    const { data: comps } = await supabase
-      .from("comprobantes")
-      .select("id, numero, anulada_con_nota")
-      .eq("guia_id", id)
-      .neq("estado", "anulado")
-      .order("fecha_emision", { ascending: false });
-    const comp =
-      ((comps ?? []) as { id: string; numero: string; anulada_con_nota: boolean | null }[]).find(
-        (c) => !c.anulada_con_nota,
-      ) ?? null;
+    //
+    // Por los DOS caminos (084): la columna vieja `guia_id` y la tabla
+    // `comprobante_guias`. Mirando solo la columna, 527 guías del histórico
+    // —facturadas solo por la tabla, p. ej. T002-570 con F002-578— salían
+    // sin factura en su ficha (revisión de trazabilidad, 30/12).
+    type CompGuia = { id: string; numero: string; estado: string; fecha_emision: string; anulada_con_nota: boolean | null };
+    const [{ data: porColumna }, { data: porTabla }] = await Promise.all([
+      supabase
+        .from("comprobantes")
+        .select("id, numero, estado, fecha_emision, anulada_con_nota")
+        .eq("guia_id", id)
+        .in("tipo", ["factura", "boleta"]),
+      supabase
+        .from("comprobante_guias")
+        .select("comprobantes!comprobante_guias_comprobante_id_fkey(id, numero, estado, tipo, fecha_emision, anulada_con_nota)")
+        .eq("guia_id", id),
+    ]);
+    const todas = new Map<string, CompGuia>();
+    for (const c of (porColumna ?? []) as CompGuia[]) todas.set(c.id, c);
+    for (const f of (porTabla ?? []) as unknown as { comprobantes: (CompGuia & { tipo: string }) | null }[]) {
+      const c = f.comprobantes;
+      if (c && (c.tipo === "factura" || c.tipo === "boleta")) todas.set(c.id, c);
+    }
+    const vivas = [...todas.values()]
+      .filter((c) => c.estado !== "anulado")
+      .sort((x, y) => String(y.fecha_emision).localeCompare(String(x.fecha_emision)));
+    const comp = vivas.find((c) => !c.anulada_con_nota) ?? null;
+    // Las que la facturaron antes y se anularon con nota: la historia de la
+    // guía (F002-624 → FC02-5 → F002-627).
+    const facturasAnuladas = vivas
+      .filter((c) => c.anulada_con_nota)
+      .map((c) => ({ id: String(c.id), numero: String(c.numero) }));
 
     const lineas: LineaGuia[] = (g.guia_items ?? [])
       .slice()
@@ -396,6 +418,7 @@ export async function detalleGuia(
         creado_en: String(g.creado_en),
         lineas,
         comprobante: comp ? { id: String(comp.id), numero: String(comp.numero) } : null,
+        facturasAnuladas,
       },
     };
   } catch (e) {

@@ -523,10 +523,10 @@ export async function ventasPorDia(hoy: string, desde?: string): Promise<Resulta
     const supabase = await clienteServidor();
     const [docs, series] = await Promise.all([
       supabase
-        .from("comprobantes")
-        .select("fecha_emision, serie, op_gravada")
-        .in("tipo", ["factura", "boleta"])
-        .neq("estado", "anulado")
+        // Neto de notas de crédito (215): la F002-624 anulada con nota y la
+        // F002-627 que la reemplaza no cuentan dos veces.
+        .from("v_ventas_netas")
+        .select("fecha_emision, serie, op_gravada:venta")
         .gte("fecha_emision", inicio)
         .lte("fecha_emision", hoy)
         .limit(5000),
@@ -538,7 +538,7 @@ export async function ventasPorDia(hoy: string, desde?: string): Promise<Resulta
     const prueba = new Set((series.data ?? []).map((s) => s.serie));
     const porDia = new Map<string, number>();
     for (const d of docs.data ?? []) {
-      if (prueba.has(d.serie)) continue;
+      if (prueba.has(d.serie ?? "")) continue;
       const f = String(d.fecha_emision);
       porDia.set(f, (porDia.get(f) ?? 0) + Number(d.op_gravada ?? 0));
     }

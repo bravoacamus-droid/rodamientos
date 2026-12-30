@@ -168,7 +168,13 @@ async function CifrasFacturacion({ sp }: { sp: ParamsBusqueda }) {
           etiqueta="Facturado"
           icono={<ShoppingBag aria-hidden="true" />}
           valor={dinero(r.venta)}
-          detalle={`sin IGV · con IGV ${dinero(r.total)}`}
+          // 214: ya viene neto de notas de crédito. Si hubo notas, se dice
+          // de cuánto era antes de restarlas, para que cuadre con SUNAT.
+          detalle={
+            r.notas > 0
+              ? `sin IGV, ya restadas las notas · antes de notas ${dinero(r.ventaBruta)}`
+              : `sin IGV · con IGV ${dinero(r.total)}`
+          }
           actual={r.venta}
           previo={comparar ? rp.venta : undefined}
           etiquetaComparacion={frase}
@@ -293,7 +299,7 @@ async function CifrasFacturacion({ sp }: { sp: ParamsBusqueda }) {
           etiqueta="Notas de crédito"
           icono={<FileMinus aria-hidden="true" />}
           valor={dinero(r.notasMonto)}
-          detalle={`${entero(r.notas)} ${r.notas === 1 ? "nota" : "notas"} · neto ${dinero(r.venta - r.notasMonto)}`}
+          detalle={`${entero(r.notas)} ${r.notas === 1 ? "nota" : "notas"} · ya restadas de lo facturado`}
           actual={r.notasMonto}
           previo={comparar ? rp.notasMonto : undefined}
           etiquetaComparacion={frase}
@@ -435,7 +441,7 @@ async function CifrasFacturacion({ sp }: { sp: ParamsBusqueda }) {
         <Dato etiqueta="IGV facturado" valor={dinero(r.igv)} />
         <Dato etiqueta="Total con IGV" valor={dinero(r.total)} />
         <Dato etiqueta="Cobrado" valor={dinero(r.cobrado)} tono="ok" />
-        <Dato etiqueta="Neto de notas" valor={dinero(r.venta - r.notasMonto)} />
+        <Dato etiqueta="Antes de notas" valor={dinero(r.ventaBruta)} />
       </div>
 
       {/*

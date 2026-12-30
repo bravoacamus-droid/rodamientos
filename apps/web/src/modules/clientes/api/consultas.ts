@@ -720,10 +720,9 @@ export async function resumenCartera(
       .eq("activo", true)
       .limit(5000),
     supabase
-      .from("comprobantes")
-      .select("cliente_id, serie, op_gravada")
-      .in("tipo", ["factura", "boleta"])
-      .neq("estado", "anulado")
+      // Neto de notas de crédito (215), como Informes.
+      .from("v_ventas_netas")
+      .select("cliente_id, serie, op_gravada:venta")
       .gte("fecha_emision", desde)
       .limit(10000),
     supabase.from("series_documento").select("serie").eq("es_prueba", true),
@@ -732,7 +731,7 @@ export async function resumenCartera(
   const deSerieDePrueba = new Set((prueba.data ?? []).map((s) => s.serie));
   const vendido = new Map<string, number>();
   for (const d of docs.data ?? []) {
-    if (!d.cliente_id || deSerieDePrueba.has(d.serie)) continue;
+    if (!d.cliente_id || deSerieDePrueba.has(d.serie ?? "")) continue;
     vendido.set(d.cliente_id, (vendido.get(d.cliente_id) ?? 0) + Number(d.op_gravada ?? 0));
   }
 

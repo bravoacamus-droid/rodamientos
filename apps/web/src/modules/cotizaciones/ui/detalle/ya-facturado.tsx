@@ -30,8 +30,12 @@ export function YaFacturado({
 }) {
   if (comprobantes.length === 0) return null;
 
-  const facturado = comprobantes.reduce((a, c) => a + c.total, 0);
-  const porCobrar = comprobantes.reduce((a, c) => a + c.saldo, 0);
+  // Las anuladas con nota (212) salen en la lista con su nota y no suman:
+  // la F002-624 y la F002-627 que la reemplaza daban «Facturado en total»
+  // el doble de lo vendido (revisión de trazabilidad, 30/12).
+  const vigentes = comprobantes.filter((c) => !c.anuladaCon);
+  const facturado = vigentes.reduce((a, c) => a + c.total, 0);
+  const porCobrar = vigentes.reduce((a, c) => a + c.saldo, 0);
 
   return (
     <section className="card elev-1 border-l-4 border-l-[var(--ok)] p-4 print:hidden">
@@ -40,10 +44,14 @@ export function YaFacturado({
         <div className="min-w-0">
       <h2 className="text-xl font-bold text-[var(--titulo)]">Lo que ya se le facturó</h2>
       <p className="text-base text-[var(--fg-muted)]">
-        {comprobantes.length === 1
+        {vigentes.length === 1
           ? "Un comprobante salió de este pedido"
-          : `${comprobantes.length} comprobantes salieron de este pedido`}
-        {porCobrar > 0 ? " · queda saldo por cobrar" : " · todo cobrado"}.
+          : `${vigentes.length} comprobantes salieron de este pedido`}
+        {vigentes.length === 0 ? "" : porCobrar > 0 ? " · queda saldo por cobrar" : " · todo cobrado"}
+        {vigentes.length < comprobantes.length
+          ? ` · ${comprobantes.length - vigentes.length === 1 ? "uno anulado" : `${comprobantes.length - vigentes.length} anulados`} con nota de crédito`
+          : ""}
+        .
       </p>
         </div>
       </div>
@@ -67,8 +75,15 @@ export function YaFacturado({
             ) : null}
 
             <span className="ml-auto flex items-center gap-3 text-sm">
-              <Moneda valor={c.total} tamano="sm" />
-              {c.saldo > 0 ? (
+              <Moneda valor={c.total} tamano="sm" className={c.anuladaCon ? "line-through" : undefined} />
+              {c.anuladaCon ? (
+                <span className="text-sm text-[var(--danger)]">
+                  anulada con{" "}
+                  <Link href={`/facturacion/${c.anuladaCon.id}`} className="font-mono font-semibold underline">
+                    {c.anuladaCon.numero}
+                  </Link>
+                </span>
+              ) : c.saldo > 0 ? (
                 <span className="text-sm text-[var(--warn)]">
                   debe <Moneda valor={c.saldo} tamano="sm" />
                 </span>
@@ -80,7 +95,7 @@ export function YaFacturado({
         ))}
       </ul>
 
-      {comprobantes.length > 1 ? (
+      {vigentes.length > 1 || vigentes.length < comprobantes.length ? (
         <p className="mt-2 border-t border-[var(--border-soft)] pt-2 text-sm">
           <span className="text-[var(--fg-muted)]">Facturado en total </span>
           <Moneda valor={facturado} tamano="sm" />

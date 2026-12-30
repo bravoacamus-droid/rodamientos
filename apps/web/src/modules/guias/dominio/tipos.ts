@@ -140,6 +140,8 @@ export interface GuiaDetalle {
   lineas: LineaGuia[];
   /** El comprobante que se emitió contra esta guía, si ya existe. */
   comprobante: { id: string; numero: string } | null;
+  /** Las facturas de esta guía anuladas con nota de crédito 01/02 (212). */
+  facturasAnuladas?: { id: string; numero: string }[];
 }
 
 /** Filtros del listado. Viajan en los search params, así que todo es texto. */

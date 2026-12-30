@@ -195,7 +195,7 @@ export async function documentosPagados(
       .from("comprobantes")
       .select(
         `id, numero, tipo, cliente_id, fecha_emision, fecha_vencimiento, condicion_pago,
-         total, pagado, saldo, estado, orden_compra_cliente,
+         total, pagado, saldo, estado, orden_compra_cliente, anulada_con_nota,
          detraccion_aplica, detraccion_monto, retencion_aplica, retencion_monto,
          clientes(razon_social, numero_documento),
          perfiles!comprobantes_vendedor_id_fkey(nombre)`,
@@ -256,7 +256,8 @@ export async function documentosPagados(
     return {
       ok: true,
       datos: await completar(
-        crudos.map((c) => {
+        // Sin las anuladas con nota (212): no se cobraron, se anularon.
+        crudos.filter((c) => !(c as { anulada_con_nota?: boolean }).anulada_con_nota).map((c) => {
           const debe = Number(c.saldo ?? 0) > 0;
           return {
             ...c,

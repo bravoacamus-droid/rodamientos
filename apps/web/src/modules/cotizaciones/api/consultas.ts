@@ -630,6 +630,11 @@ export interface ComprobanteDelPedido {
   total: number;
   saldo: number;
   estado_sunat: string;
+  /**
+   * La nota de crédito 01/02 que la anuló (212), o null. Una así no facturó
+   * nada: sale en la lista, para que se vea qué pasó, y no suma (30/12).
+   */
+  anuladaCon: { id: string; numero: string } | null;
 }
 
 /**
@@ -852,7 +857,7 @@ export async function comprobantesDelPedido(
     const supabase = await clienteServidor();
     const { data, error } = await supabase
       .from("comprobantes")
-      .select("id, numero, tipo, fecha_emision, total, saldo, estado_sunat, estado")
+      .select("id, numero, tipo, fecha_emision, total, saldo, estado_sunat, estado, anulada_con_nota")
       .eq("cotizacion_id", cotizacionId)
       // Una anulada no facturó nada: enseñarla como emitida haría cuadrar mal
       // lo que queda por cobrar.
@@ -862,6 +867,23 @@ export async function comprobantesDelPedido(
 
     if (error || !data) return [];
 
+    // Las notas que anularon alguna (212): la nota no lleva cotizacion_id,
+    // cuelga de su factura por referencia_id.
+    const anuladas = data.filter((c) => c.anulada_con_nota).map((c) => String(c.id));
+    const notaDe = new Map<string, { id: string; numero: string }>();
+    if (anuladas.length > 0) {
+      const { data: notas } = await supabase
+        .from("comprobantes")
+        .select("id, numero, referencia_id")
+        .in("referencia_id", anuladas)
+        .eq("tipo", "nota_credito")
+        .in("motivo_nota_codigo", ["01", "02"])
+        .neq("estado", "anulado");
+      for (const n of notas ?? []) {
+        if (n.referencia_id) notaDe.set(String(n.referencia_id), { id: String(n.id), numero: String(n.numero) });
+      }
+    }
+
     return data.map((c) => ({
       id: String(c.id),
       numero: String(c.numero),
@@ -870,6 +892,9 @@ export async function comprobantesDelPedido(
       total: Number(c.total ?? 0),
       saldo: Number(c.saldo ?? 0),
       estado_sunat: String(c.estado_sunat ?? "pendiente"),
+      anuladaCon: c.anulada_con_nota
+        ? (notaDe.get(String(c.id)) ?? { id: String(c.id), numero: "nota de crédito" })
+        : null,
     }));
   } catch {
     return [];

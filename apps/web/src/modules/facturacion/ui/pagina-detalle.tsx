@@ -139,6 +139,8 @@ export default async function PaginaDetalleComprobante({
   // más, no uno sin el que no se pueda trabajar.
   const enl = enlaces.ok ? enlaces.datos : null;
   const anulacion = enl?.anulacion ?? null;
+  // Anulada con nota de crédito 01/02 (212): no está cobrada, está anulada.
+  const conNota = enl?.anuladaConNota ?? null;
   // Los pagos se guardan en dólares; en una factura en soles, a la misma
   // proporción que el saldo (116), para que sumen lo que dice la tarjeta.
   const original = resultado.datos;
@@ -182,9 +184,12 @@ export default async function PaginaDetalleComprobante({
             {c.estado === "anulado" ? (
               <EstadoBadge size="md" className="text-base" estado="anulada" etiqueta="Anulado" />
             ) : null}
+            {conNota ? (
+              <EstadoBadge size="md" className="text-base" estado="anulada" etiqueta={`Anulada con ${conNota.nota.numero}`} />
+            ) : null}
             {/* Cobrada o no, con palabra: es lo que más se pregunta de una
                 factura después de «¿la aceptó SUNAT?» (27/11). */}
-            {!esNota && !anulado ? (
+            {!esNota && !anulado && !conNota ? (
               <EstadoBadge
                 size="md"
                 className="text-base"
@@ -204,6 +209,8 @@ export default async function PaginaDetalleComprobante({
             c.referencia_numero ? `Corrige a ${c.referencia_numero}` : null
           ) : anulado ? (
             "Anulado: no se cobra"
+          ) : conNota ? (
+            "Anulada con nota de crédito: no se cobra"
           ) : c.saldo <= 0 ? (
             <span className="inline-flex items-center gap-1.5 font-semibold text-[var(--ok)]">
               <CircleCheck className="size-5" aria-hidden="true" />
@@ -217,7 +224,7 @@ export default async function PaginaDetalleComprobante({
         }}
         pasos={
           // Una nota no es un paso de la venta, y una anulada ya no avanza.
-          !esNota && !anulado ? (
+          !esNota && !anulado && !conNota ? (
             <PasosDelFlujo actual={c.pagado > 0 || c.saldo <= 0 ? "cobro" : "factura"} terminado={c.saldo <= 0} />
           ) : null
         }
@@ -297,6 +304,38 @@ export default async function PaginaDetalleComprobante({
       {anulacion ? (
         <AvisoFicha tono="peligro" icono={<Ban />} titulo={fraseAnulacion(anulacion.en, anulacion.por)}>
           {anulacion.motivo ? <>Motivo: {anulacion.motivo}</> : null}
+        </AvisoFicha>
+      ) : null}
+
+      {/*
+        Anulada con nota (212). Se cuenta qué pasó y adónde ir: a la nota que
+        la anuló y a la factura que la reemplaza (F002-624 → FC02-5 → F002-627).
+      */}
+      {conNota ? (
+        <AvisoFicha
+          tono="peligro"
+          icono={<Ban />}
+          titulo={`Anulada con la nota de crédito ${conNota.nota.numero}${conNota.nota.fecha ? ` del ${formatearFecha(conNota.nota.fecha)}` : ""}`}
+        >
+          No se cobra: la nota la deja en cero. Su guía quedó libre para facturarse otra vez.
+          <span className="mt-2 flex flex-wrap gap-2">
+            <Link
+              href={`/facturacion/${conNota.nota.id}`}
+              className="inline-flex min-h-10 items-center rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 font-medium text-brand-700 hover:bg-[var(--surface-2)] dark:text-brand-300"
+            >
+              Ver la nota {conNota.nota.numero}
+            </Link>
+            {conNota.reemplazo ? (
+              <Link
+                href={`/facturacion/${conNota.reemplazo.id}`}
+                className="inline-flex min-h-10 items-center rounded-md bg-brand-600 px-3 font-medium text-white hover:bg-brand-700"
+              >
+                Ver la factura que la reemplaza: {conNota.reemplazo.numero}
+              </Link>
+            ) : (
+              <span className="self-center text-[var(--fg-muted)]">Todavía no se ha vuelto a facturar.</span>
+            )}
+          </span>
         </AvisoFicha>
       ) : null}
 

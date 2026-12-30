@@ -555,6 +555,20 @@ export default async function PaginaDetalleGuia({
                 </Link>
               </p>
             ) : null}
+            {(g.facturasAnuladas ?? []).length > 0 ? (
+              <p className="mb-2 text-sm text-[var(--fg-muted)]">
+                Antes se facturó con{" "}
+                {(g.facturasAnuladas ?? []).map((f, i) => (
+                  <span key={f.id}>
+                    {i > 0 ? ", " : ""}
+                    <Link href={`/facturacion/${f.id}`} className="font-mono font-medium text-brand-600 underline">
+                      {f.numero}
+                    </Link>
+                  </span>
+                ))}
+                , anulada con nota de crédito.
+              </p>
+            ) : null}
             <SunatGuia
               id={g.id}
               estado={g.estado}

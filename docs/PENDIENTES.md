@@ -9880,3 +9880,37 @@ Luis, 30/12: *«en las cotizaciones las condiciones de pago no se editan bien…
 - **`lib/condicion-pago.ts` (`condicionDePago`, con tests):** lee las condiciones de la cotización; «CONTADO» → contado, «FACTURA/CRÉDITO … N DIAS» → crédito N. Si no dicen nada de pago («ENTREGA EN 01 DIA» no es pago), cae a la del cliente, como antes.
 - **Usada en:** la tarjeta de la ficha, la «Forma de pago» del papel, `/ver` y la propuesta de la factura (`cotizacionParaFacturar`): facturar una cotización «FACTURA A 30 DIAS» propone crédito a 30.
 - 77 de 1407 cotizaciones tienen condición de pago escrita. SIN VER en pantalla.
+
+## §DW · 30/12 — El tablero resta las notas de crédito (214)
+
+Luis, 30/12: *«en el tablero no se está descontando las notas de crédito, débito»*. Diciembre decía 17,842.72 facturado (26 facturas) cuando lo vendido es **14,503.36**: la F002-624, anulada por la FC02-00000005, y la F002-627 que la reemplaza contaban las dos. Y «Cobrado» decía 3,940.44 que nadie pagó: `comprobantes.pagado` incluye lo acreditado con notas (157).
+
+- **`v_ventas_netas`** (security_invoker): cada comprobante vivo con su signo, la nota de crédito en negativo, heredando el pedido, la cotización y la condición de pago de la factura que corrige. `cobrado` = pagado menos lo acreditado por notas.
+- Reescritas desde su definición viva, con solo los cambios marcados «214»: `tablero_facturacion`, `serie_ventas`, `tablero_clientes`, `tablero_ventas`, `tablero_producto` y `tablero_cotizaciones`. Los conteos siguen contando facturas (una nota no es una venta más ni una menos). Nueva cifra `venta_bruta`, que es la de antes.
+- Pantalla: «Facturado» ya es neto. Con notas en el periodo dice «ya restadas las notas · antes de notas X». La tarjeta de notas ya no resta otra vez. «Neto de notas» pasa a «Antes de notas». En /facturacion, igual.
+- Centinela: ejecuta `tablero_facturacion` y `serie_ventas` mes a mes desde 06/2026 contra la suma a mano, y comprueba que el cobrado de diciembre sea igual a los pagos reales. APLICADA el 30/12. SIN VER en pantalla.
+
+## §DX · 30/12 — Revisión completa tras la F002-624: informes, trazabilidad y la F002-611
+
+Luis, 30/12: *«revisa todo el sistema que funcione bien… toda la trazabilidad»*. Dos revisiones en paralelo, solo lectura (cifras y trazabilidad). Arreglado en el mismo día:
+
+**Cifras (215, APLICADA).** Fuera del tablero, la F002-624 seguía sumando junto a la F002-627. Ahora salen de `v_ventas_netas` (214) `v_ventas_mensuales`, `v_top_productos`, `top_clientes_rango`, `top_productos_rango` y `clientes_de_producto`. Antes daban diciembre en 17,842.72, Línea Pet en 6,678.72 y el producto de la 624 con 72 unidades; ahora dan **14,503.36**, **3,339.36** y **36**. Lo mismo para «¿Cómo voy?» y el resumen por zona y rubro de clientes (en TypeScript). Donde se cotiza, `historial_precio_producto` y `frecuencia_de_venta` cuentan solo facturas y boletas vivas: antes enseñaban la nota y la anulada como «ventas anteriores». El centinela ejecuta todo mes por mes.
+
+**Trazabilidad (sin migración):**
+- Ficha de la factura anulada con nota: deja de decir «Cobrada» o «Cobrado entero». Lleva la etiqueta «Anulada con FC02-…» y un aviso con los botones «Ver la nota» y «Ver la factura que la reemplaza» (la vigente que ampara alguna de sus guías). `ficha-enlaces.ts`: `anuladaConNota`.
+- Cotización («Lo que ya se le facturó»): la anulada sale tachada con su nota y no suma; daba «Facturado en total $ 7,880.88».
+- Estado de cuenta y «facturas pagadas» de Cobranzas: fuera las anuladas con nota. La 624 salía como PAGADA sin ningún pago debajo, y ese papel se le manda al cliente.
+- Pedido: renglón «Anulada con nota de crédito, no cuenta: F002-624» en vez de esconderla.
+- Guía: la factura se busca por los DOS caminos (084). **527 guías del histórico** facturadas solo por `comprobante_guias` salían sin factura en su ficha (p. ej. T002-570 con F002-578). Y sale «Antes se facturó con F002-624, anulada con nota de crédito».
+- SIN VER en pantalla.
+
+**Lo GRAVE que no se arregla con código: la F002-611** (REACTIVOS NACIONALES, USD 137.32, del 10/12). Se anuló en el ERP el 12/12 y la baja se mandó el 18/12, pasado el plazo de 7 días. SUNAT rechazó RA-20261218-1 y RA-20261218-2 (2957, «excede el plazo»). **Ante SUNAT sigue viva**, y la F002-618 del 14/12 la reemplaza: dos facturas vivas por lo mismo. Hay que anularla con nota de crédito 01, y el ERP no lo deja porque está «anulado» (`facturacion/dominio/nota.ts:136`). Pendiente de Luis.
+
+**Queda anotado:**
+- Las guías T002-601, 603 y 608 llevan «baja_solicitada» desde el 07/12 y el 09/12: falta marcar la baja en SOL.
+- La bitácora no registra `proveedores`, `cotizacion_items`, `compra_items`, `comprobante_guias` ni la anulación del pedido.
+- `v_trazabilidad_item` no tiene guías.
+- Al emitir una nota no se copian `cotizacion_id` ni `pedido_id`.
+- `indicadores_guias` y `generar_alertas` siguen con la regla vieja; hoy no cambia ninguna cifra.
+- `kpis_dashboard` y `v_resumen_clientes` no los lee ninguna pantalla.
+- Datos del Excel: F002-567 y F002-571 pagadas sin pago; T002-065 y T002-471 con dos facturas.

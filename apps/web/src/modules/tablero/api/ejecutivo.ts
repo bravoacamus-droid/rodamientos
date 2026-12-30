@@ -42,7 +42,10 @@ export interface DatosFacturacion {
     documentos: number;
     facturas: number;
     boletas: number;
+    /** Neto de notas (214): facturas y boletas + débito − crédito. */
     venta: number;
+    /** Solo facturas y boletas, sin restar las notas. */
+    ventaBruta: number;
     igv: number;
     total: number;
     notas: number;
@@ -96,6 +99,7 @@ export async function datosFacturacion(
           facturas: n(r.facturas),
           boletas: n(r.boletas),
           venta: n(r.venta),
+          ventaBruta: n(r.venta_bruta),
           igv: n(r.igv),
           total: n(r.total),
           notas: n(r.notas),

@@ -81,7 +81,7 @@ export async function estadoDeCuenta(
 
     let docsConsulta = supabase
       .from("comprobantes")
-      .select("id, numero, tipo, fecha_emision, fecha_vencimiento, orden_compra_cliente, total, pagado, saldo, moneda, tipo_cambio, pen_total")
+      .select("id, numero, tipo, fecha_emision, fecha_vencimiento, orden_compra_cliente, total, pagado, saldo, moneda, tipo_cambio, pen_total, anulada_con_nota")
       .eq("cliente_id", clienteId)
       .in("tipo", ["factura", "boleta"])
       .neq("estado", "anulado")
@@ -114,6 +114,10 @@ export async function estadoDeCuenta(
     if (!cli.data) return { ok: true, datos: null };
     if (docs.error) return fallo(docs.error, "cobranzas/estado-de-cuenta");
     if (pagos.error) return fallo(pagos.error, "cobranzas/estado-de-cuenta");
+    // Fuera las anuladas con nota de crédito 01/02 (212): la nota las deja en
+    // saldo 0 y salían como PAGADAS sin ningún pago debajo. Mandada al
+    // cliente, la F002-624 de Línea Pet decía que pagó 3,940.44 (30/12).
+    if (docs.data) docs.data = docs.data.filter((d) => !d.anulada_con_nota);
 
     // Las en soles (116): la factura trae su moneda y su total en soles.
     const enSoles = new Map<string, { tc: number; total: number }>();

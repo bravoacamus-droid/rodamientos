@@ -24,6 +24,17 @@ export interface EnlacesComprobante {
     por: string | null;
     motivo: string | null;
   } | null;
+  /**
+   * La anuló una nota de crédito de anulación (01/02) y no una baja (212).
+   * Sin esto la ficha la daba por «Cobrada»: la nota le deja el saldo en 0
+   * (157), y de la F002-624 decía «Cobrado entero» sin que nadie pagara
+   * (revisión de trazabilidad, 30/12). Lleva la que la reemplaza: la factura
+   * vigente que ampara alguna de sus guías.
+   */
+  anuladaConNota: {
+    nota: { id: string; numero: string; fecha: string | null };
+    reemplazo: { id: string; numero: string } | null;
+  } | null;
 }
 
 export async function enlacesDelComprobante(
@@ -44,7 +55,7 @@ export async function enlacesDelComprobante(
     const { data, error } = await supabase
       .from("comprobantes")
       .select(
-        `id, estado, anulado_en, motivo_anulacion,
+        `id, estado, anulado_en, motivo_anulacion, anulada_con_nota,
          cotizaciones(id, numero),
          guias_remision!comprobantes_guia_id_fkey(id, numero),
          comprobante_guias(orden, guias_remision!comprobante_guias_guia_id_fkey(id, numero)),
@@ -54,10 +65,11 @@ export async function enlacesDelComprobante(
       .maybeSingle();
 
     if (error) return fallo(error, "facturacion/enlacesDelComprobante");
-    if (!data) return { ok: true, datos: { cotizacion: null, guias: [], anulacion: null } };
+    if (!data) return { ok: true, datos: { cotizacion: null, guias: [], anulacion: null, anuladaConNota: null } };
 
     const c = data as unknown as {
       estado: string;
+      anulada_con_nota: boolean | null;
       anulado_en: string | null;
       motivo_anulacion: string | null;
       cotizaciones: { id: string; numero: string | null } | null;
@@ -82,9 +94,47 @@ export async function enlacesDelComprobante(
           ? [{ id: c.guias_remision.id, numero: c.guias_remision.numero }]
           : [];
 
+    let anuladaConNota: EnlacesComprobante["anuladaConNota"] = null;
+    if (c.anulada_con_nota) {
+      const { data: nota } = await supabase
+        .from("comprobantes")
+        .select("id, numero, fecha_emision")
+        .eq("referencia_id", id)
+        .eq("tipo", "nota_credito")
+        .in("motivo_nota_codigo", ["01", "02"])
+        .neq("estado", "anulado")
+        .order("fecha_emision", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      let reemplazo: { id: string; numero: string } | null = null;
+      if (guias.length > 0) {
+        const { data: otras } = await supabase
+          .from("comprobante_guias")
+          .select("comprobantes!comprobante_guias_comprobante_id_fkey(id, numero, estado, tipo, anulada_con_nota)")
+          .in("guia_id", guias.map((g) => g.id));
+        const vigente = ((otras ?? []) as unknown as {
+          comprobantes: { id: string; numero: string; estado: string; tipo: string; anulada_con_nota: boolean } | null;
+        }[])
+          .map((o) => o.comprobantes)
+          .find(
+            (o) =>
+              o && o.id !== id && o.estado !== "anulado" && !o.anulada_con_nota &&
+              (o.tipo === "factura" || o.tipo === "boleta"),
+          );
+        if (vigente) reemplazo = { id: vigente.id, numero: vigente.numero };
+      }
+      if (nota) {
+        anuladaConNota = {
+          nota: { id: nota.id, numero: nota.numero ?? "nota de crédito", fecha: nota.fecha_emision },
+          reemplazo,
+        };
+      }
+    }
+
     return {
       ok: true,
       datos: {
+        anuladaConNota,
         cotizacion:
           c.cotizaciones?.id && c.cotizaciones.numero
             ? { id: c.cotizaciones.id, numero: c.cotizaciones.numero }

@@ -498,6 +498,19 @@ export default async function PaginaDetallePedido({
             {guiaEmitida ? "Despachado y sin facturar." : "Se factura después de la guía."}
           </p>
         )}
+        {p.facturasAnuladas.length > 0 ? (
+          <p className="mt-2 text-base text-[var(--fg-muted)]">
+            Anulada con nota de crédito, no cuenta:{" "}
+            {p.facturasAnuladas.map((f, i) => (
+              <span key={f.id}>
+                {i > 0 ? ", " : ""}
+                <Link href={`/facturacion/${f.id}`} className="font-mono font-semibold text-brand-600 underline">
+                  {f.numero}
+                </Link>
+              </span>
+            ))}
+          </p>
+        ) : null}
         {vigente && puedeFacturar && guiaEmitida && p.facturas.length === 0 ? (
           <Link
             href={`/facturacion/nueva?cotizacion=${p.cotizacion.id}&guia=${guiaEmitida.id}`}
