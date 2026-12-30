@@ -9871,3 +9871,12 @@ Luis, 28/12, tras el rechazo de la F002-624: *«yo sé que la orden de compra de
 - Guardar borrador no pregunta: no gasta número.
 - **SIN VER en pantalla** (no entro con las cuentas reales). Typecheck, lint y tests limpios.
 - **También en la guía** (Luis, 28/12: *«pon el aviso también en la orden de compra de la guía»*): en «Emitir y despachar», sin orden el renglón sale en ámbar («sin orden (es opcional, pero algunos clientes la exigen)») y el primer «Emitir y sacar del almacén» pregunta lo mismo; «No, poner la orden» lleva a Editar la guía, «Sí, emitir sin orden» emite. Es el único sitio desde el que se emite una guía. SIN VER en pantalla.
+
+## §DV · 30/12 — La condición de pago de la cotización es la que se eligió en ella
+
+Luis, 30/12: *«en las cotizaciones las condiciones de pago no se editan bien… la última cotización tiene dos condiciones de pago»*. La CT02-001408 (GRUPO KLAUS) llevaba en las condiciones «FACTURA A 30 DIAS» y en el papel «Forma de pago: Contado», y la tarjeta «Condición de pago» de la ficha decía «Al contado». En la CT02-001407 (MOLINO EL TRIUNFO), «A crédito · 0 días».
+
+- **Causa:** la tarjeta, el papel y `/ver` sacaban la forma de pago de `clientes.condicion_pago`/`dias_credito`, que **no se edita** desde que se quitó del formulario del cliente (20/10), y los clientes del Excel entraron a crédito 0. Lo que Willy elige —el catálogo `condiciones_cotizacion`: CONTADO, FACTURA A 30/60/90/120 DIAS— iba a `cotizaciones.condiciones` y solo salía como texto.
+- **`lib/condicion-pago.ts` (`condicionDePago`, con tests):** lee las condiciones de la cotización; «CONTADO» → contado, «FACTURA/CRÉDITO … N DIAS» → crédito N. Si no dicen nada de pago («ENTREGA EN 01 DIA» no es pago), cae a la del cliente, como antes.
+- **Usada en:** la tarjeta de la ficha, la «Forma de pago» del papel, `/ver` y la propuesta de la factura (`cotizacionParaFacturar`): facturar una cotización «FACTURA A 30 DIAS» propone crédito a 30.
+- 77 de 1407 cotizaciones tienen condición de pago escrita. SIN VER en pantalla.

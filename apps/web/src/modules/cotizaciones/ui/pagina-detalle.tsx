@@ -32,6 +32,7 @@ import {
 } from "../api/consultas";
 import { despachadoPorLinea, loQueFaltaDelPedido } from "../api/falta";
 import { armarCotizacionImpresa, enSoles, formaDePago } from "../dominio/impresion";
+import { condicionDePago } from "@/lib/condicion-pago";
 import { esSubitem, numerosDeItem } from "../dominio/numeracion";
 import { ETIQUETA_ESTADO } from "../dominio/tipos";
 import { AccionesCotizacion } from "./detalle/acciones";
@@ -88,6 +89,9 @@ export default async function PaginaDetalleCotizacion({
   }
 
   const { cabecera, lineas, emisor } = resultado.datos;
+  // La condición de pago que se ofrece: la de las condiciones de ESTA
+  // cotización; la del cliente solo si no dicen nada (30/12, CT02-001408).
+  const pago = condicionDePago(cabecera.condiciones, cabecera.cliente);
   /** El número de ítem de cada línea en la ficha: 1, 1.1, 2… (169). */
   const numeroDeLinea = new Map(
     numerosDeItem(lineas.map((l) => ({ id: l.id, alternativaDe: l.alternativa_de }))).map(
@@ -144,7 +148,8 @@ export default async function PaginaDetalleCotizacion({
     vendedor: cabecera.vendedor,
     tiempoEntrega: cabecera.tiempo_entrega,
     // El dato viajaba en la cabecera desde siempre y no llegaba al papel.
-    formaPago: formaDePago(cabecera.cliente.condicion_pago, cabecera.cliente.dias_credito),
+    // La que eligió quien cotizó, no la de la ficha del cliente (30/12).
+    formaPago: formaDePago(pago.condicion, pago.dias),
     condiciones: cabecera.condiciones,
     observaciones: cabecera.observaciones,
     ordenCompraCliente: cabecera.orden_compra_cliente,
@@ -625,12 +630,12 @@ export default async function PaginaDetalleCotizacion({
             icono={Wallet}
             tono="sale"
             etiqueta="Condición de pago"
-            valor={
-              cabecera.cliente.condicion_pago === "credito" ? "A crédito" : "Al contado"
-            }
+            valor={pago.condicion === "credito" ? "A crédito" : "Al contado"}
             detalle={
-              cabecera.cliente.condicion_pago === "credito"
-                ? `${cabecera.cliente.dias_credito} días`
+              pago.condicion === "credito"
+                ? pago.dias > 0
+                  ? `${pago.dias} días`
+                  : "sin plazo acordado"
                 : "sin plazo"
             }
           />

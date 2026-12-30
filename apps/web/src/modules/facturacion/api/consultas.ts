@@ -10,6 +10,7 @@ type ClienteBase = SupabaseClient<Database>;
 
 import { fallo } from "@/lib/errores";
 import { medidaDeFila } from "@/lib/medida";
+import { condicionDePago } from "@/lib/condicion-pago";
 import { ESTADOS_RETENCION } from "@/modules/cobranzas/dominio/tipos";
 
 import { despachadoPorLinea, totalesDe, type FilaDespacho } from "../dominio/emision";
@@ -593,7 +594,7 @@ export async function cotizacionParaFacturar(
     const { data, error } = await supabase
       .from("cotizaciones")
       .select(
-        `id, numero, fecha, cliente_id, orden_compra_cliente, total, moneda, tipo_cambio,
+        `id, numero, fecha, cliente_id, orden_compra_cliente, total, moneda, tipo_cambio, condiciones,
          clientes(razon_social, numero_documento, tipo_documento, direccion, condicion_pago, dias_credito, agente_retencion),
          cotizacion_items(
            id, producto_id, orden, codigo, descripcion, unidad_codigo,
@@ -733,8 +734,10 @@ export async function cotizacionParaFacturar(
         // `ordenCompraPropuesta` entre las guías MARCADAS (30/11): aquí se
         // miraban también las ya facturadas.
         orden_compra_cliente: (c.orden_compra_cliente as string | null) ?? null,
-        condicion_pago: c.clientes?.condicion_pago ?? "contado",
-        dias_credito: Number(c.clientes?.dias_credito ?? 0),
+        // La factura propone la condición que se ofreció en la cotización
+        // («FACTURA A 30 DIAS»), no la de la ficha del cliente (30/12).
+        condicion_pago: condicionDePago(c.condiciones as string | null, c.clientes).condicion,
+        dias_credito: condicionDePago(c.condiciones as string | null, c.clientes).dias,
         total: Number(c.total ?? 0),
         moneda: c.moneda === "PEN" ? "PEN" : "USD",
         tipo_cambio: Number(c.tipo_cambio) > 0 ? Number(c.tipo_cambio) : null,

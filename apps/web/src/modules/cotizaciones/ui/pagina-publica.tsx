@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { cotizacionPorToken, membretePorToken } from "../api/publica";
 import { DISPONIBILIDADES, type Disponibilidad } from "../dominio/disponibilidad";
 import { armarCotizacionImpresa, enSoles, formaDePago } from "../dominio/impresion";
+import { condicionDePago } from "@/lib/condicion-pago";
 import { medidaDeFila } from "@/lib/medida";
 import { Documento } from "./detalle/documento";
 import { BotonesDelCliente } from "./publica/botones";
@@ -83,7 +84,11 @@ export default async function PaginaCotizacionPublica({
     },
     vendedor: cot.vendedor,
     tiempoEntrega: cot.tiempo_entrega,
-    formaPago: formaDePago(cot.cliente.condicion_pago, cot.cliente.dias_credito),
+    // La que eligió quien cotizó, no la de la ficha del cliente (30/12).
+    formaPago: (() => {
+      const pago = condicionDePago(cot.condiciones, cot.cliente);
+      return formaDePago(pago.condicion, pago.dias);
+    })(),
     condiciones: cot.condiciones,
     observaciones: cot.observaciones,
     ordenCompraCliente: cot.orden_compra_cliente,
