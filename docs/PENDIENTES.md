@@ -9914,3 +9914,18 @@ Luis, 30/12: *«revisa todo el sistema que funcione bien… toda la trazabilidad
 - `indicadores_guias` y `generar_alertas` siguen con la regla vieja; hoy no cambia ninguna cifra.
 - `kpis_dashboard` y `v_resumen_clientes` no los lee ninguna pantalla.
 - Datos del Excel: F002-567 y F002-571 pagadas sin pago; T002-065 y T002-471 con dos facturas.
+
+## §DY · 30/12 — La factura con la baja rechazada por plazo se anula con nota (216)
+
+Luis, 30/12: *«si haz lo de la nota y sube a main»*. Es para la F002-00000611 (REACTIVOS NACIONALES, USD 137.32), §DX.
+
+- **`baja_rechazada_por_plazo(c)`:** factura anulada en el ERP, con la baja «solicitada» y una comunicación de baja rechazada con 2957. Es campo calculado en PostgREST.
+- **`emitir_comprobante`** admite sobre ella una nota de crédito 01/02, y solo esa. Antes la 145 exigía un documento vigente.
+- **`tg_nota_de_anulacion`:** al nacer esa nota, la factura vuelve a «aceptado» ante SUNAT (viva y corregida con nota) y deja de salir como baja pendiente. Si se anula la nota, vuelve a «baja solicitada». No toca la cotización ni el stock: eso ya lo deshizo la anulación del 12/12, y la F002-618 lo volvió a facturar.
+- **`v_ventas_netas` y `tablero_facturacion`:** esa nota no resta, porque la factura nunca sumó.
+- **El Excel del contador** lleva la factura con su importe y la nota en negativo, que es lo que hay en SUNAT.
+- **Pantalla:** la ficha de la 611 avisa «SUNAT rechazó la baja: para SUNAT esta factura sigue viva» y deja «Emitir nota». `bloqueosNota` solo acepta crédito 01/02 y no avisa «sin aceptar». Después de la nota, la ficha lleva a la que la reemplaza (la F002-618, por la cotización, porque la guía se anuló).
+- **Centinela:** EMITE la nota de verdad como gerencia, comprueba todo lo de arriba y que el tablero no cambie, la anula y sale por excepción. FC02 siguió en el 5. APLICADA el 30/12. Pantalla SIN VER.
+- **Falta que Willy la emita:** en la ficha de la F002-611, «Emitir nota» → nota de crédito → «01 · Anulación de la operación». Saldrá como FC02-00000006 y se manda a SUNAT sola.
+
+De paso, al copiar las funciones vivas para la 214 y la 215, los acentos de los comentarios se estropearon («Ã©»): Python leía la salida de `consultar.mjs` como cp1252. Se arreglaron los dos archivos y se reaplicaron. En toda la base no queda ninguna función ni vista con texto estropeado. Para la próxima: leer `sys.stdin.buffer` y decodificar en UTF-8.

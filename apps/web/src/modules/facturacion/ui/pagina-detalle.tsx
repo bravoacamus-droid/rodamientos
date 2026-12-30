@@ -120,6 +120,8 @@ export default async function PaginaDetalleComprobante({
   */
   const esNota = c.tipo === "nota_credito" || c.tipo === "nota_debito";
   const anulado = c.estado === "anulado";
+  // Anulada aquí, viva en SUNAT: la baja se rechazó por plazo (216, F002-611).
+  const bajaRechazada = anulado && Boolean(resultado.datos.baja_rechazada_por_plazo);
   const motivoNota = c.motivo_nota_codigo
     ? ((motivos.ok ? motivos.datos : []).find((m) => m.codigo === c.motivo_nota_codigo)?.descripcion ??
       `Código ${c.motivo_nota_codigo}`)
@@ -269,7 +271,7 @@ export default async function PaginaDetalleComprobante({
             </Link>
             {/* Corregir una factura emitida es emitir una nota, no editarla.
                 Por eso el botón vive aquí, junto al documento que corrige. */}
-            {puedeEnviar && !esNota && !anulado && quedaPorAcreditar ? (
+            {puedeEnviar && !esNota && (!anulado || bajaRechazada) && quedaPorAcreditar ? (
               <EmisorNota
                 // El original, en dólares: la nota se arma en dólares y la
                 // base la pasa a soles (116). El diálogo enseña en soles.
@@ -308,6 +310,19 @@ export default async function PaginaDetalleComprobante({
       ) : null}
 
       {/*
+        216: la baja llegó tarde. SUNAT da 7 días y la rechazó (2957): para
+        SUNAT esta factura sigue viva y el cliente la puede usar. Se anula con
+        nota de crédito 01, con el botón «Emitir nota» de arriba (F002-611).
+      */}
+      {bajaRechazada ? (
+        <AvisoFicha tono="peligro" icono={<Ban />} titulo="SUNAT rechazó la baja: para SUNAT esta factura sigue viva">
+          Se mandó pasado el plazo de 7 días. Anúlala con una nota de crédito, motivo «01 · Anulación de la
+          operación», con el botón de arriba. No mueve el stock ni la cotización: eso ya se deshizo al anularla
+          aquí.
+        </AvisoFicha>
+      ) : null}
+
+      {/*
         Anulada con nota (212). Se cuenta qué pasó y adónde ir: a la nota que
         la anuló y a la factura que la reemplaza (F002-624 → FC02-5 → F002-627).
       */}
@@ -317,7 +332,8 @@ export default async function PaginaDetalleComprobante({
           icono={<Ban />}
           titulo={`Anulada con la nota de crédito ${conNota.nota.numero}${conNota.nota.fecha ? ` del ${formatearFecha(conNota.nota.fecha)}` : ""}`}
         >
-          No se cobra: la nota la deja en cero. Su guía quedó libre para facturarse otra vez.
+          No se cobra: la nota la deja en cero.
+          {c.estado !== "anulado" ? " Su guía quedó libre para facturarse otra vez." : ""}
           <span className="mt-2 flex flex-wrap gap-2">
             <Link
               href={`/facturacion/${conNota.nota.id}`}

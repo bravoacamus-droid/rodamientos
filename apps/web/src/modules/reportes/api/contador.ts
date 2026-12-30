@@ -86,7 +86,7 @@ async function leerVentas(
     supabase
       .from("comprobantes")
       .select(
-        `tipo, serie, numero, fecha_emision, fecha_vencimiento, estado, moneda, tipo_cambio, referencia_id,
+        `tipo, serie, numero, fecha_emision, fecha_vencimiento, estado, estado_sunat, moneda, tipo_cambio, referencia_id,
          op_gravada, igv, total, retencion_monto, pen_gravada, pen_igv, pen_total, pen_retencion,
          clientes!comprobantes_cliente_id_fkey(razon_social, tipo_documento, numero_documento)`,
       )
@@ -140,7 +140,10 @@ async function leerVentas(
       numero: String(d.numero),
       fecha: String(d.fecha_emision),
       vence: d.fecha_vencimiento ? String(d.fecha_vencimiento) : null,
-      estado: String(d.estado),
+      // Anulada en el ERP con la baja RECHAZADA por plazo y corregida con nota
+      // de crédito 01 (216, F002-611): para SUNAT está viva. Va al registro
+      // con su importe, y la nota la resta, que es lo que declara el contador.
+      estado: d.estado === "anulado" && d.estado_sunat === "aceptado" ? "emitido" : String(d.estado),
       moneda,
       tipoCambio,
       gravada: Number(d.op_gravada ?? 0),

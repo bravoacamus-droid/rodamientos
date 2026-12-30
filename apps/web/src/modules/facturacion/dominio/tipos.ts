@@ -155,6 +155,11 @@ export interface ComprobanteDetalle {
   saldo: number;
   estado: EstadoComprobante;
   estado_sunat: EstadoSunat;
+  /**
+   * Anulada en el ERP con la baja rechazada por SUNAT por plazo (216): para
+   * SUNAT sigue viva y solo se anula con nota de crédito 01/02 (F002-611).
+   */
+  baja_rechazada_por_plazo?: boolean;
   sunat_codigo_respuesta: string | null;
   sunat_mensaje: string | null;
   sunat_enviado_en: string | null;

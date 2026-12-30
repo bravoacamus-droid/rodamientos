@@ -53,7 +53,9 @@ select c.id,
             then coalesce(r.condicion_pago, c.condicion_pago)
             else c.condicion_pago end                 as condicion_pago,
        coalesce(c.pedido_id, r.pedido_id)            as pedido_id,
-       coalesce(c.cotizacion_id, r.cotizacion_id)    as cotizacion_id
+       coalesce(c.cotizacion_id, r.cotizacion_id)    as cotizacion_id,
+       -- Las series de prueba (093) se filtran por aquí (la usa la 215).
+       c.serie
   from public.comprobantes c
   cross join lateral (
     select case when c.tipo = 'nota_credito' then -1 else 1 end as signo
@@ -118,7 +120,7 @@ AS $function$
       'cobrado',       (select coalesce(round(sum(cobrado), 2), 0) from netas),
       'saldo',         (select coalesce(round(sum(saldo), 2), 0) from ventas),
       -- Lo vencido es de HOY, no del fin del rango: es dinero que ya se
-      -- deberÃ­a tener, y eso solo se sabe contra el reloj.
+      -- debería tener, y eso solo se sabe contra el reloj.
       'vencido',       (select coalesce(round(sum(saldo), 2), 0) from ventas
                          where saldo > 0 and fecha_vencimiento < current_date),
       'contado',       (select coalesce(round(sum(venta), 2), 0) from netas
@@ -155,8 +157,8 @@ AS $function$
         ) s
     ), '[]'::jsonb),
 
-    -- El estado de cobro como lo vive Willy: una factura a crÃ©dito cuyo plazo
-    -- pasÃ³ estÃ¡ VENCIDA aunque en la tabla siga Â«emitidoÂ».
+    -- El estado de cobro como lo vive Willy: una factura a crédito cuyo plazo
+    -- pasó está VENCIDA aunque en la tabla siga «emitido».
     'por_estado', coalesce((
       select jsonb_agg(to_jsonb(e) order by e.monto desc)
         from (
@@ -188,8 +190,8 @@ AS $function$
         ) t
     ), '[]'::jsonb),
 
-    -- Por cÃ³digo y no por producto_id: la mitad del histÃ³rico entrÃ³ del Excel
-    -- y no todas las lÃ­neas encontraron su producto en el catÃ¡logo.
+    -- Por código y no por producto_id: la mitad del histórico entró del Excel
+    -- y no todas las líneas encontraron su producto en el catálogo.
     'top_productos', coalesce((
       select jsonb_agg(to_jsonb(p) order by p.venta desc)
         from (
@@ -241,8 +243,8 @@ AS $function$
     -- costo que solo cubre parte de ella es lo que daba el 100 %.
     -- `coalesce` sobre el `filter`: sin ninguna fila que lo cumpla, un
     -- `sum(...) filter` devuelve NULL, y ese null se propaga a la resta.
-    -- Devolverlo tal cual harÃ­a que el tablero enseÃ±ara un hueco donde debe
-    -- decir Â«no se sabeÂ» â€” y de paso deja mudo a cualquier centinela, porque
+    -- Devolverlo tal cual haría que el tablero enseñara un hueco donde debe
+    -- decir «no se sabe» — y de paso deja mudo a cualquier centinela, porque
     -- `null <> 0` no es verdadero: no falla, se calla.
     round(
       coalesce(sum(c.venta) filter (where c.costo <> 0), 0)
@@ -280,7 +282,7 @@ AS $function$
     select c.id, c.cliente_id, c.fecha_emision, c.venta as op_gravada, c.signo
       from v_ventas_netas c
   ),
-  -- La historia ENTERA de cada cliente, no solo la del rango: Â«nuevoÂ» es que
+  -- La historia ENTERA de cada cliente, no solo la del rango: «nuevo» es que
   -- su primera compra de siempre cae dentro, no que no comprara el mes pasado.
   hist as (
     select cliente_id,
@@ -359,8 +361,8 @@ AS $function$
      where v.fecha between p_desde and p_hasta
        and (p_cliente is null or v.cliente_id = p_cliente)
   ),
-  -- Lo facturado de esos pedidos (solo de los que son pedido: el histÃ³rico
-  -- se facturÃ³ en el sistema viejo y su factura no cuelga de nada).
+  -- Lo facturado de esos pedidos (solo de los que son pedido: el histórico
+  -- se facturó en el sistema viejo y su factura no cuelga de nada).
   fac as (
     -- 214: neto de notas. La nota no tiene pedido: cuelga del de su factura
     -- (v_ventas_netas lo hereda), así una factura anulada con nota y la que
@@ -383,7 +385,7 @@ AS $function$
       'clientes',     (select count(distinct cliente_id) from base),
       'facturado',    (select coalesce(round(sum(facturado), 2), 0) from fac),
       'por_cobrar',   (select coalesce(round(sum(saldo), 2), 0) from fac),
-      -- Pedidos sin factura todavÃ­a: vendido y no declarado.
+      -- Pedidos sin factura todavía: vendido y no declarado.
       'sin_facturar', (select count(*) from base b where b.origen = 'pedido'
                          and not exists (select 1 from fac f where f.pedido_id = b.pedido_id)),
       'monto_sin_facturar', (select coalesce(round(sum(b.venta), 2), 0) from base b where b.origen = 'pedido'
@@ -488,8 +490,8 @@ AS $function$
            limit 15
         ) x
     ), '[]'::jsonb),
-    -- A quiÃ©n se le compra: lo del periodo y, de todos los que lo venden, su
-    -- Ãºltimo costo conocido (046), aunque en el periodo no se le comprara.
+    -- A quién se le compra: lo del periodo y, de todos los que lo venden, su
+    -- último costo conocido (046), aunque en el periodo no se le comprara.
     'proveedores', coalesce((
       select jsonb_agg(to_jsonb(x) order by x.ultimo_costo nulls last)
         from (
@@ -540,7 +542,7 @@ AS $function$
                          where estado_real = 'aprobada'),
       'monto_perdido', (select coalesce(round(sum(subtotal), 2), 0) from base
                          where estado_real in ('rechazada', 'vencida')),
-      -- DÃ­as de la fecha de la cotizaciÃ³n a su aprobaciÃ³n. Null sin ninguna.
+      -- Días de la fecha de la cotización a su aprobación. Null sin ninguna.
       'dias_aprobacion', (select round(avg(aprobada_en::date - fecha), 1) from base
                            where estado_real = 'aprobada' and aprobada_en is not null),
       -- 214: neto de notas (la nota hereda la cotización de su factura).
@@ -619,9 +621,9 @@ AS $function$
         ) p
     ), '[]'::jsonb),
 
-    -- Las que siguen en juego, las mÃ¡s urgentes primero. NO dependen del
-    -- rango: una cotizaciÃ³n de hace dos meses que vence el viernes es justo
-    -- la que hay que llamar, aunque el filtro diga Â«este mesÂ».
+    -- Las que siguen en juego, las más urgentes primero. NO dependen del
+    -- rango: una cotización de hace dos meses que vence el viernes es justo
+    -- la que hay que llamar, aunque el filtro diga «este mes».
     'por_vencer', coalesce((
       select jsonb_agg(to_jsonb(u) order by u.fecha_vencimiento)
         from (

@@ -1560,8 +1560,9 @@ export type Database = {
           total_letras: string | null
           vendedor_id: string | null
           anulada_con_nota: boolean | null
+          baja_rechazada_por_plazo: boolean | null
         }
-        ComputedFields: "anulada_con_nota"
+        ComputedFields: "anulada_con_nota" | "baja_rechazada_por_plazo"
         Insert: {
           actualizado_en?: string
           anulado_en?: string | null
@@ -6513,6 +6514,15 @@ export type Database = {
         Returns: string
       }
       avisar_al_celular: { Args: Record<PropertyKey, never>; Returns: string }
+      baja_rechazada_por_plazo: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["comprobantes"]["Row"],
+            Database["public"]["Tables"]["comprobantes"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       bloqueo_ajeno: {
         Args: { p_entidad: string; p_registro: string }
         Returns: string

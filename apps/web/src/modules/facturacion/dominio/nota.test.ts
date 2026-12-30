@@ -149,6 +149,21 @@ describe("bloqueosNota", () => {
     ).toBe(true);
   });
 
+  // 216: la F002-611 se anuló en el ERP y SUNAT rechazó la baja por plazo.
+  it("anulada con la baja rechazada por plazo: se anula con nota 01, y solo así", () => {
+    const viva = {
+      ...FACTURA,
+      estado: "anulado" as const,
+      estado_sunat: "baja_solicitada" as const,
+      baja_rechazada_por_plazo: true,
+    };
+    expect(bloqueosNota(viva, "nota_credito", "01", 528.99, HOY)).toEqual([]);
+    expect(bloqueosNota(viva, "nota_credito", "06", 100, HOY).some((b) => b.campo === "motivo")).toBe(true);
+    expect(bloqueosNota(viva, "nota_debito", "01", 100, HOY).length).toBeGreaterThan(0);
+    // SUNAT sí la tiene aceptada: no se avisa de lo contrario.
+    expect(avisosNota(viva, "nota_credito", "01", 528.99).some((a) => a.clave === "sin-aceptar")).toBe(false);
+  });
+
   it("el motivo tiene que ser del catálogo del tipo", () => {
     // El 08 «Bonificación» es de crédito: en una nota de débito no existe, y
     // SUNAT rechaza el código.

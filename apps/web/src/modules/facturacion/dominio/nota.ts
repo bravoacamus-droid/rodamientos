@@ -133,10 +133,19 @@ export function bloqueosNota(
     });
   }
 
-  if (documento.estado === "anulado") {
+  // 216: anulada en el ERP, pero SUNAT rechazó su baja por plazo y para él
+  // sigue viva. Se anula con nota de crédito 01/02, y solo así (F002-611).
+  const bajaRechazada = documento.estado === "anulado" && Boolean(documento.baja_rechazada_por_plazo);
+  if (documento.estado === "anulado" && !bajaRechazada) {
     lista.push({
       campo: "documento",
       mensaje: `${documento.numero} ya está anulado: no hay nada que corregir.`,
+    });
+  }
+  if (bajaRechazada && (tipoNota !== "nota_credito" || !["01", "02"].includes(motivo))) {
+    lista.push({
+      campo: "motivo",
+      mensaje: `SUNAT rechazó la baja de ${documento.numero} por plazo: se anula con una nota de crédito «01 · Anulación de la operación».`,
     });
   }
 
@@ -203,7 +212,12 @@ export function avisosNota(
   const lista: AvisoNota[] = [];
   if (!documento) return lista;
 
-  if (documento.estado_sunat !== "aceptado" && documento.estado_sunat !== "observado") {
+  // Con la baja rechazada por plazo (216) SUNAT sí la tiene aceptada.
+  if (
+    documento.estado_sunat !== "aceptado" &&
+    documento.estado_sunat !== "observado" &&
+    !documento.baja_rechazada_por_plazo
+  ) {
     lista.push({
       clave: "sin-aceptar",
       mensaje:

@@ -1,30 +1,30 @@
 -- ###########################################################################
--- 215 · LOS INFORMES RESTAN LAS NOTAS DE CRÉDITO, COMO EL TABLERO (214)
+-- 215 Â· LOS INFORMES RESTAN LAS NOTAS DE CRÃ‰DITO, COMO EL TABLERO (214)
 -- ###########################################################################
 --
--- La auditoría de cifras del 30/12, después de la 214: fuera del tablero, la
--- F002-624 —anulada por la FC02-00000005— seguía sumando junto a la F002-627
+-- La auditorÃ­a de cifras del 30/12, despuÃ©s de la 214: fuera del tablero, la
+-- F002-624 â€”anulada por la FC02-00000005â€” seguÃ­a sumando junto a la F002-627
 -- que la reemplaza. Diciembre daba 17,842.72 en Informes cuando lo vendido es
--- 14,503.36, Línea Pet salía con 6,678.72 en vez de 3,339.36, y el producto
--- 33113 con 72 unidades vendidas a Línea Pet cuando fueron 36.
+-- 14,503.36, LÃ­nea Pet salÃ­a con 6,678.72 en vez de 3,339.36, y el producto
+-- 33113 con 72 unidades vendidas a LÃ­nea Pet cuando fueron 36.
 --
--- Y donde se cotiza: `historial_precio_producto` enseñaba la FC02-00000005,
--- la F002-627 y la F002-624 como tres «ventas anteriores», y
--- `frecuencia_de_venta` contaba 4 veces lo que se vendió 2.
+-- Y donde se cotiza: `historial_precio_producto` enseÃ±aba la FC02-00000005,
+-- la F002-627 y la F002-624 como tres Â«ventas anterioresÂ», y
+-- `frecuencia_de_venta` contaba 4 veces lo que se vendiÃ³ 2.
 --
 -- Todo sale ahora de `v_ventas_netas` (214), con el signo de cada documento:
---   · v_ventas_mensuales, v_top_productos      (Informes)
---   · top_clientes_rango, top_productos_rango   (Informes, por rango)
---   · clientes_de_producto                      (ficha del producto)
--- Y las dos que miran «cuántas veces y a cuánto se vendió» cuentan solo
+--   Â· v_ventas_mensuales, v_top_productos      (Informes)
+--   Â· top_clientes_rango, top_productos_rango   (Informes, por rango)
+--   Â· clientes_de_producto                      (ficha del producto)
+-- Y las dos que miran Â«cuÃ¡ntas veces y a cuÃ¡nto se vendiÃ³Â» cuentan solo
 -- facturas y boletas vivas, sin las anuladas con nota:
---   · historial_precio_producto, frecuencia_de_venta
+--   Â· historial_precio_producto, frecuencia_de_venta
 --
--- `v_ventas_netas` gana `serie` al final, para que «¿Cómo voy?» y el resumen
+-- `v_ventas_netas` gana `serie` al final, para que Â«Â¿CÃ³mo voy?Â» y el resumen
 -- por zona y rubro (que leen en TypeScript) dejen fuera las series de prueba.
 --
--- Las funciones, a partir de su definición VIVA del 30/12, con solo los
--- cambios marcados «215». Centinela al final: mes por mes contra la suma a
+-- Las funciones, a partir de su definiciÃ³n VIVA del 30/12, con solo los
+-- cambios marcados Â«215Â». Centinela al final: mes por mes contra la suma a
 -- mano.
 -- ###########################################################################
 
@@ -174,7 +174,7 @@ CREATE OR REPLACE FUNCTION public.top_productos_rango(p_desde date, p_hasta date
  SET search_path TO 'public', 'extensions'
 AS $function$
   with lineas as (
-    -- 215: la nota de crédito resta lo que devuelve o anula.
+    -- 215: la nota de crÃ©dito resta lo que devuelve o anula.
     select ci.producto_id, c.cliente_id,
            case when c.signo > 0 then c.id end as comprobante_id,
            c.signo * ci.cantidad as cantidad, c.signo * ci.importe as importe,
@@ -241,7 +241,7 @@ CREATE OR REPLACE FUNCTION public.clientes_de_producto(p_producto uuid, p_desde 
  SET search_path TO 'public', 'extensions'
 AS $function$
   with lineas as (
-    -- 215: neto de notas; la nota no es una compra ni pone el último precio.
+    -- 215: neto de notas; la nota no es una compra ni pone el Ãºltimo precio.
     select c.cliente_id,
            case when c.signo > 0 then c.id end as comprobante_id,
            case when c.signo > 0 then c.fecha_emision end as fecha_emision,
@@ -297,7 +297,7 @@ AS $function$
 
     and c.estado <> 'anulado'
     -- 215: una venta es una factura o boleta viva; la nota y la factura que
-    -- anuló no son «ventas anteriores» (salía la F002-624 con su FC02-5).
+    -- anulÃ³ no son Â«ventas anterioresÂ» (salÃ­a la F002-624 con su FC02-5).
     and c.tipo in ('factura', 'boleta')
     and not public.anulada_con_nota(c)
 
@@ -323,7 +323,7 @@ AS $function$
    where i.producto_id = any (p_productos)
      and c.fecha_emision >= current_date - 365
      and c.estado::text not in ('anulado', 'rechazado')
-     -- 215: solo ventas vivas (contaba 4 veces lo que se vendió 2).
+     -- 215: solo ventas vivas (contaba 4 veces lo que se vendiÃ³ 2).
      and c.tipo in ('factura', 'boleta')
      and not public.anulada_con_nota(c)
    group by i.producto_id
@@ -376,7 +376,7 @@ begin
       from historial_precio_producto(v_prod, null, 50) h
      where h.documento in ('F002-00000624', 'FC02-00000005');
     if v_hist > 0 then
-      raise exception '215: historial_precio_producto sigue enseñando la anulada o su nota';
+      raise exception '215: historial_precio_producto sigue enseÃ±ando la anulada o su nota';
     end if;
     select veces into v_frec from frecuencia_de_venta(array[v_prod]);
     if exists (select 1 from comprobante_items ci join comprobantes c on c.id = ci.comprobante_id

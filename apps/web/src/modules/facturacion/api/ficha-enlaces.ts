@@ -123,6 +123,22 @@ export async function enlacesDelComprobante(
           );
         if (vigente) reemplazo = { id: vigente.id, numero: vigente.numero };
       }
+      // Sin guía en común (la de la F002-611 se anuló con ella), la factura
+      // viva de la misma cotización: la F002-618 (216).
+      if (!reemplazo && c.cotizaciones?.id) {
+        const { data: deLaCot } = await supabase
+          .from("comprobantes")
+          .select("id, numero, anulada_con_nota")
+          .eq("cotizacion_id", c.cotizaciones.id)
+          .in("tipo", ["factura", "boleta"])
+          .neq("estado", "anulado")
+          .neq("id", id)
+          .order("fecha_emision", { ascending: false });
+        const viva = ((deLaCot ?? []) as { id: string; numero: string | null; anulada_con_nota: boolean | null }[]).find(
+          (o) => !o.anulada_con_nota && o.numero,
+        );
+        if (viva) reemplazo = { id: viva.id, numero: String(viva.numero) };
+      }
       if (nota) {
         anuladaConNota = {
           nota: { id: nota.id, numero: nota.numero ?? "nota de crédito", fecha: nota.fecha_emision },
